@@ -21,7 +21,7 @@ first.
 1. `plan.py` reads the plan and keeps only what the rules need, never attribute values.
 2. `dependencies.py` builds the graph, and `impact.py` follows it to the dependents.
 3. `risk.py` applies the rules. The Azure ones are in `azure.py` (what a type is for),
-   `settings.py`, `protection.py` and `capacity.py` (what a change weakens), and
+   `settings.py`, `protection.py`, `capacity.py` and `exposure.py` (what a change weakens), and
    `reach.py` (what a network control acts on).
 4. `policy.py` applies the decisions of the team.
 5. `text.py` and `markdown.py` write the review.

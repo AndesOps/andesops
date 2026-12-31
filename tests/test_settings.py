@@ -103,7 +103,7 @@ class NetworkTests(unittest.TestCase):
 
     def test_rules_that_do_not_expose_management(self):
         for safe in (rule("10.0.0.0/8"), rule("fc00::/7"), rule("VirtualNetwork"),
-                     rule("203.0.113.4"), rule(port="443"), rule(port="23-3388"),
+                     rule("203.0.113.4"), rule(port="443"), rule(port="3390-5000"),
                      rule(access="Deny"), rule() | {"direction": "Outbound"},
                      rule() | {"protocol": "Udp"}, rule(port="bad"), {}):
             self.assertEqual(found("network_security_rule", None, safe), set())

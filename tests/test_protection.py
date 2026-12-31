@@ -34,6 +34,8 @@ def found(kind, before, after, unknown=None):
 
 def example(rule):
     """A lower and a higher value for each kind of comparison."""
+    if rule.path == "encryption_key_source":
+        return "Microsoft.NetApp", "Microsoft.KeyVault"
     if rule.path in LEVELS:
         return LEVELS[rule.path]
     return {

@@ -9,16 +9,15 @@ weak is not the effect of this change, and static scanners cover it.
 
 import ipaddress
 import re
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterator
 from typing import Any
 
-from andesops import azure, capacity, protection
+from andesops import azure, capacity, exposure, protection
 from andesops.evidence import (
     Resource,
     Setting,
     Signal,
     by_kind,
-    flat,
     is_false,
     is_true,
     is_unknown,
@@ -29,6 +28,7 @@ from andesops.evidence import (
     values,
     weak_settings,
 )
+from andesops.exposure import is_wide, network
 
 
 def _public(value: object) -> bool | None:
@@ -189,99 +189,6 @@ def _default_denied(item: Resource) -> bool:
     return bool(actions) and all(action.lower() == "deny" for action in actions)
 
 
-def _is_wide(prefixes: Iterable[str]) -> bool:
-    """Any source, or ranges so wide that they must include public addresses.
-
-    Ranges are joined first, so splitting the internet in two halves does not hide it.
-    """
-    v4: list[ipaddress.IPv4Network] = []
-    v6: list[ipaddress.IPv6Network] = []
-    for prefix in prefixes:
-        if prefix.strip().lower() in ("*", "internet", "any"):
-            return True
-        network = _network(prefix)
-        if isinstance(network, ipaddress.IPv4Network):
-            v4.append(network)
-        elif network is not None:
-            v6.append(network)
-    # Private ranges are at most a /8 in IPv4 and a /7 in IPv6.
-    return (any(net.prefixlen < 8 for net in ipaddress.collapse_addresses(v4))
-            or any(net.prefixlen < 7 for net in ipaddress.collapse_addresses(v6)))
-
-
-def _network(value: str) -> ipaddress.IPv4Network | ipaddress.IPv6Network | None:
-    try:
-        return ipaddress.ip_network(value.strip(), strict=False)
-    except ValueError:
-        return None
-
-
-# Management ports: Secure Shell and Remote Desktop.
-PORTS = (22, 3389)
-_RULE_FIELDS = (
-    "access", "direction", "protocol", "priority",
-    "source_address_prefix", "source_address_prefixes",
-    "source_application_security_group_ids",
-    "destination_address_prefix", "destination_address_prefixes",
-    "destination_application_security_group_ids",
-    "destination_port_range", "destination_port_ranges",
-)
-
-
-def _has_port(rule: dict[str, Any], port: int) -> bool:
-    ranges = strings(rule, "destination_port_range") + strings(rule, "destination_port_ranges")
-    for text in ranges:
-        if text.strip() == "*":
-            return True
-        limits = re.fullmatch(r"\s*([0-9]{1,5})\s*(?:-\s*([0-9]{1,5})\s*)?", text)
-        if limits and int(limits[1]) <= port <= int(limits[2] or limits[1]):
-            return True
-    return False
-
-
-def _exposed_ports(rules: Iterable[object]) -> set[int]:
-    """Management ports that the internet can reach, following the priority of the rules."""
-    inbound = [rule for rule in rules if isinstance(rule, dict)
-               and str(rule.get("direction")).lower() == "inbound"
-               and str(rule.get("protocol")).lower() in ("*", "tcp")]
-    inbound.sort(key=lambda rule: rule["priority"]
-                 if isinstance(rule.get("priority"), int) else 0)
-    exposed = set()
-    for port in PORTS:
-        for rule in inbound:
-            sources = (strings(rule, "source_address_prefix")
-                       + strings(rule, "source_address_prefixes"))
-            if not (_has_port(rule, port) and _is_wide(sources)):
-                continue
-            if str(rule.get("access")).lower() == "allow":
-                exposed.add(port)
-                break
-            # Only a rule that denies every source and destination hides the following ones.
-            if any(source.strip().lower() in ("*", "internet", "0.0.0.0/0") for source in sources
-                   ) and strings(rule, "destination_address_prefix") == ["*"]:
-                break
-    return exposed
-
-
-def _management_ports(item: Resource) -> Iterator[Signal]:
-    inline = item.kind == "azurerm_network_security_group"
-    if not inline and item.kind != "azurerm_network_security_rule":
-        return
-    after = list(flat(values(item.after, "security_rule"))) if inline else [item.after]
-    before = list(flat(values(item.before, "security_rule"))) if inline else [item.before]
-    opened = _exposed_ports(after) - _exposed_ports(before)
-    if opened:
-        names = {22: "SSH", 3389: "RDP"}
-        yield Signal("high", "AO-AZURE-101",
-                     f"Opens {' and '.join(names[port] for port in sorted(opened))} "
-                     "to the internet or to a very wide range.")
-    elif any(is_unknown(item.unknown, f"security_rule.{name}" if inline else name)
-             for name in _RULE_FIELDS):
-        # A new group without rules also reports them as unknown: Azure returns the list.
-        if not (inline and item.new and item.unknown.get("security_rule") is True):
-            yield unclear("AO-AZURE-101", "Whether it opens SSH or RDP to the internet")
-
-
 def _firewall(item: Resource) -> Iterator[Signal]:
     """Built-in firewalls of a service: the default action and the allowed addresses."""
     default = azure.DEFAULT_ACTIONS.get(item.kind)
@@ -303,9 +210,9 @@ def _firewall(item: Resource) -> Iterator[Signal]:
         return
     before, after = strings(item.before, allowed), strings(item.after, allowed)
     if is_unknown(item.unknown, allowed):
-        if before and not _is_wide(before):
+        if before and not is_wide(before):
             yield unclear("AO-AZURE-104", "Which addresses its firewall will allow")
-    elif _is_wide(after) and not _is_wide(before) and (before or default is not None):
+    elif is_wide(after) and not is_wide(before) and (before or default is not None):
         yield Signal("high", "AO-AZURE-104",
                      "Its firewall allows any address or a very wide range.")
     elif (item.kind in azure.EMPTY_ALLOWS_ALL and before and not after
@@ -356,7 +263,7 @@ def _covers(after: list[str], before: list[str]) -> bool | None:
     """Whether every address of `before` is still in `after`; None if one is not valid."""
     if set(before) <= set(after):
         return True
-    old, new = [_network(item) for item in before], [_network(item) for item in after]
+    old, new = [network(item) for item in before], [network(item) for item in after]
     if None in old or None in new:
         return None
     v4 = list(ipaddress.collapse_addresses(
@@ -442,7 +349,7 @@ def _identity(item: Resource) -> Iterator[Signal]:
                      "Loses a managed identity; what it accesses with it could stop working.")
 
 
-_CHECKS = (_management_ports, _settings, _firewall, _database_firewall, _address_space,
+_CHECKS = (exposure.signals, _settings, _firewall, _database_firewall, _address_space,
            _broad_role, _identity, protection.signals, capacity.signals)
 
 

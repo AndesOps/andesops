@@ -1,0 +1,814 @@
+{
+ "complete": true,
+ "configuration": {
+  "root_module": {
+   "resources": [
+    {
+     "address": "azurerm_firewall_network_rule_collection.classic",
+     "expressions": {
+      "action": {
+       "constant_value": "Allow"
+      },
+      "azure_firewall_name": {
+       "constant_value": "fw-example"
+      },
+      "name": {
+       "constant_value": "classic"
+      },
+      "priority": {
+       "constant_value": 100
+      },
+      "resource_group_name": {
+       "references": [
+        "local.rg"
+       ]
+      },
+      "rule": [
+       {
+        "destination_addresses": {
+         "constant_value": [
+          "*"
+         ]
+        },
+        "destination_ports": {
+         "references": [
+          "local.w"
+         ]
+        },
+        "name": {
+         "constant_value": "traffic"
+        },
+        "protocols": {
+         "constant_value": [
+          "TCP"
+         ]
+        },
+        "source_addresses": {
+         "constant_value": [
+          "*"
+         ]
+        }
+       }
+      ]
+     },
+     "mode": "managed",
+     "name": "classic",
+     "provider_config_key": "azurerm",
+     "schema_version": 0,
+     "type": "azurerm_firewall_network_rule_collection"
+    },
+    {
+     "address": "azurerm_firewall_policy_rule_collection_group.main",
+     "expressions": {
+      "application_rule_collection": [
+       {
+        "action": {
+         "constant_value": "Allow"
+        },
+        "name": {
+         "constant_value": "web"
+        },
+        "priority": {
+         "constant_value": 300
+        },
+        "rule": [
+         {
+          "destination_fqdns": {
+           "references": [
+            "local.w"
+           ]
+          },
+          "name": {
+           "constant_value": "sites"
+          },
+          "protocols": [
+           {
+            "port": {
+             "constant_value": 443
+            },
+            "type": {
+             "constant_value": "Https"
+            }
+           }
+          ],
+          "source_addresses": {
+           "constant_value": [
+            "*"
+           ]
+          }
+         }
+        ]
+       }
+      ],
+      "firewall_policy_id": {
+       "references": [
+        "local.p"
+       ]
+      },
+      "name": {
+       "constant_value": "rules"
+      },
+      "nat_rule_collection": [
+       {
+        "action": {
+         "constant_value": "Dnat"
+        },
+        "name": {
+         "constant_value": "publish"
+        },
+        "priority": {
+         "constant_value": 100
+        },
+        "rule": [
+         {
+          "destination_address": {
+           "constant_value": "198.51.100.7"
+          },
+          "destination_ports": {
+           "constant_value": [
+            "2222"
+           ]
+          },
+          "name": {
+           "constant_value": "admin"
+          },
+          "protocols": {
+           "constant_value": [
+            "TCP"
+           ]
+          },
+          "source_addresses": {
+           "references": [
+            "local.w"
+           ]
+          },
+          "translated_address": {
+           "constant_value": "10.0.0.4"
+          },
+          "translated_port": {
+           "constant_value": 22
+          }
+         }
+        ]
+       }
+      ],
+      "network_rule_collection": [
+       {
+        "action": {
+         "constant_value": "Allow"
+        },
+        "name": {
+         "constant_value": "network"
+        },
+        "priority": {
+         "constant_value": 200
+        },
+        "rule": [
+         {
+          "destination_addresses": {
+           "references": [
+            "local.w"
+           ]
+          },
+          "destination_ports": {
+           "references": [
+            "local.w"
+           ]
+          },
+          "name": {
+           "constant_value": "traffic"
+          },
+          "protocols": {
+           "constant_value": [
+            "Any"
+           ]
+          },
+          "source_addresses": {
+           "references": [
+            "local.w"
+           ]
+          }
+         }
+        ]
+       }
+      ],
+      "priority": {
+       "constant_value": 100
+      }
+     },
+     "mode": "managed",
+     "name": "main",
+     "provider_config_key": "azurerm",
+     "schema_version": 0,
+     "type": "azurerm_firewall_policy_rule_collection_group"
+    },
+    {
+     "address": "azurerm_managed_disk.data",
+     "expressions": {
+      "create_option": {
+       "constant_value": "Empty"
+      },
+      "disk_encryption_set_id": {
+       "references": [
+        "local.w",
+        "local.des"
+       ]
+      },
+      "disk_size_gb": {
+       "constant_value": 128
+      },
+      "location": {
+       "references": [
+        "local.l"
+       ]
+      },
+      "name": {
+       "constant_value": "disk-example"
+      },
+      "resource_group_name": {
+       "references": [
+        "local.rg"
+       ]
+      },
+      "storage_account_type": {
+       "constant_value": "Premium_LRS"
+      }
+     },
+     "mode": "managed",
+     "name": "data",
+     "provider_config_key": "azurerm",
+     "schema_version": 1,
+     "type": "azurerm_managed_disk"
+    },
+    {
+     "address": "azurerm_network_security_rule.db",
+     "expressions": {
+      "access": {
+       "constant_value": "Allow"
+      },
+      "destination_address_prefix": {
+       "constant_value": "*"
+      },
+      "destination_port_range": {
+       "constant_value": "5432"
+      },
+      "direction": {
+       "constant_value": "Inbound"
+      },
+      "name": {
+       "constant_value": "AllowDatabase"
+      },
+      "network_security_group_name": {
+       "constant_value": "nsg-example"
+      },
+      "priority": {
+       "constant_value": 100
+      },
+      "protocol": {
+       "constant_value": "Tcp"
+      },
+      "resource_group_name": {
+       "references": [
+        "local.rg"
+       ]
+      },
+      "source_address_prefix": {
+       "references": [
+        "local.w"
+       ]
+      },
+      "source_port_range": {
+       "constant_value": "*"
+      }
+     },
+     "mode": "managed",
+     "name": "db",
+     "provider_config_key": "azurerm",
+     "schema_version": 0,
+     "type": "azurerm_network_security_rule"
+    },
+    {
+     "address": "azurerm_servicebus_namespace_customer_managed_key.events",
+     "count_expression": {
+      "references": [
+       "local.w"
+      ]
+     },
+     "expressions": {
+      "key_vault_key_id": {
+       "references": [
+        "local.key"
+       ]
+      },
+      "namespace_id": {
+       "references": [
+        "local.p"
+       ]
+      }
+     },
+     "mode": "managed",
+     "name": "events",
+     "provider_config_key": "azurerm",
+     "schema_version": 0,
+     "type": "azurerm_servicebus_namespace_customer_managed_key"
+    },
+    {
+     "address": "azurerm_storage_account.data",
+     "expressions": {
+      "account_replication_type": {
+       "constant_value": "GRS"
+      },
+      "account_tier": {
+       "constant_value": "Standard"
+      },
+      "identity": [
+       {
+        "identity_ids": {
+         "references": [
+          "local.p"
+         ]
+        },
+        "type": {
+         "constant_value": "UserAssigned"
+        }
+       }
+      ],
+      "location": {
+       "references": [
+        "local.l"
+       ]
+      },
+      "name": {
+       "constant_value": "stexample"
+      },
+      "resource_group_name": {
+       "references": [
+        "local.rg"
+       ]
+      }
+     },
+     "mode": "managed",
+     "name": "data",
+     "provider_config_key": "azurerm",
+     "schema_version": 4,
+     "type": "azurerm_storage_account"
+    }
+   ],
+   "variables": {
+    "weak": {}
+   }
+  }
+ },
+ "errored": false,
+ "format_version": "1.2",
+ "prior_state": {
+  "format_version": "1.0",
+  "values": {
+   "root_module": {
+    "resources": [
+     {
+      "address": "azurerm_firewall_network_rule_collection.classic",
+      "mode": "managed",
+      "name": "classic",
+      "type": "azurerm_firewall_network_rule_collection"
+     },
+     {
+      "address": "azurerm_firewall_policy_rule_collection_group.main",
+      "mode": "managed",
+      "name": "main",
+      "type": "azurerm_firewall_policy_rule_collection_group"
+     },
+     {
+      "address": "azurerm_managed_disk.data",
+      "mode": "managed",
+      "name": "data",
+      "type": "azurerm_managed_disk"
+     },
+     {
+      "address": "azurerm_network_security_rule.db",
+      "mode": "managed",
+      "name": "db",
+      "type": "azurerm_network_security_rule"
+     },
+     {
+      "address": "azurerm_storage_account.data",
+      "mode": "managed",
+      "name": "data",
+      "type": "azurerm_storage_account"
+     }
+    ]
+   }
+  }
+ },
+ "resource_changes": [
+  {
+   "address": "azurerm_firewall_network_rule_collection.classic",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "action": "Allow",
+     "name": "classic",
+     "priority": 100,
+     "rule": [
+      {
+       "description": "",
+       "destination_addresses": [
+        "*"
+       ],
+       "destination_fqdns": [],
+       "destination_ip_groups": [],
+       "destination_ports": [
+        "443"
+       ],
+       "name": "traffic",
+       "protocols": [
+        "TCP"
+       ],
+       "source_addresses": [
+        "*"
+       ],
+       "source_ip_groups": []
+      }
+     ]
+    },
+    "after_unknown": {},
+    "before": {
+     "action": "Allow",
+     "name": "classic",
+     "priority": 100,
+     "rule": [
+      {
+       "description": null,
+       "destination_addresses": [
+        "*"
+       ],
+       "destination_fqdns": null,
+       "destination_ip_groups": null,
+       "destination_ports": [
+        "1-65535"
+       ],
+       "name": "traffic",
+       "protocols": [
+        "TCP"
+       ],
+       "source_addresses": [
+        "*"
+       ],
+       "source_ip_groups": null
+      }
+     ]
+    }
+   },
+   "mode": "managed",
+   "name": "classic",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_firewall_network_rule_collection"
+  },
+  {
+   "address": "azurerm_firewall_policy_rule_collection_group.main",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "application_rule_collection": [
+      {
+       "action": "Allow",
+       "name": "web",
+       "priority": 300,
+       "rule": [
+        {
+         "description": "",
+         "destination_addresses": [],
+         "destination_fqdn_tags": [],
+         "destination_fqdns": [
+          "learn.microsoft.com"
+         ],
+         "destination_urls": [],
+         "http_headers": [],
+         "name": "sites",
+         "protocols": [
+          {
+           "port": 443,
+           "type": "Https"
+          }
+         ],
+         "source_addresses": [
+          "*"
+         ],
+         "source_ip_groups": [],
+         "terminate_tls": false,
+         "web_categories": []
+        }
+       ]
+      }
+     ],
+     "firewall_policy_id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-example/providers/Microsoft.Network/firewallPolicies/fwp-example",
+     "name": "rules",
+     "nat_rule_collection": [
+      {
+       "action": "Dnat",
+       "name": "publish",
+       "priority": 100,
+       "rule": [
+        {
+         "description": "",
+         "destination_address": "198.51.100.7",
+         "destination_ports": [
+          "2222"
+         ],
+         "name": "admin",
+         "protocols": [
+          "TCP"
+         ],
+         "source_addresses": [
+          "203.0.113.4"
+         ],
+         "source_ip_groups": [],
+         "translated_address": "10.0.0.4",
+         "translated_fqdn": "",
+         "translated_port": 22
+        }
+       ]
+      }
+     ],
+     "network_rule_collection": [
+      {
+       "action": "Allow",
+       "name": "network",
+       "priority": 200,
+       "rule": [
+        {
+         "description": "",
+         "destination_addresses": [
+          "10.1.0.0/16"
+         ],
+         "destination_fqdns": [],
+         "destination_ip_groups": [],
+         "destination_ports": [
+          "443"
+         ],
+         "name": "traffic",
+         "protocols": [
+          "Any"
+         ],
+         "source_addresses": [
+          "10.0.0.0/8"
+         ],
+         "source_ip_groups": []
+        }
+       ]
+      }
+     ],
+     "priority": 100
+    },
+    "after_unknown": {},
+    "before": {
+     "application_rule_collection": [
+      {
+       "action": "Allow",
+       "name": "web",
+       "priority": 300,
+       "rule": [
+        {
+         "description": null,
+         "destination_addresses": null,
+         "destination_fqdn_tags": null,
+         "destination_fqdns": [
+          "*"
+         ],
+         "destination_urls": null,
+         "http_headers": [],
+         "name": "sites",
+         "protocols": [
+          {
+           "port": 443,
+           "type": "Https"
+          }
+         ],
+         "source_addresses": [
+          "*"
+         ],
+         "source_ip_groups": null,
+         "terminate_tls": null,
+         "web_categories": null
+        }
+       ]
+      }
+     ],
+     "firewall_policy_id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-example/providers/Microsoft.Network/firewallPolicies/fwp-example",
+     "name": "rules",
+     "nat_rule_collection": [
+      {
+       "action": "Dnat",
+       "name": "publish",
+       "priority": 100,
+       "rule": [
+        {
+         "description": null,
+         "destination_address": "198.51.100.7",
+         "destination_ports": [
+          "2222"
+         ],
+         "name": "admin",
+         "protocols": [
+          "TCP"
+         ],
+         "source_addresses": [
+          "*"
+         ],
+         "source_ip_groups": null,
+         "translated_address": "10.0.0.4",
+         "translated_fqdn": null,
+         "translated_port": 22
+        }
+       ]
+      }
+     ],
+     "network_rule_collection": [
+      {
+       "action": "Allow",
+       "name": "network",
+       "priority": 200,
+       "rule": [
+        {
+         "description": null,
+         "destination_addresses": [
+          "*"
+         ],
+         "destination_fqdns": null,
+         "destination_ip_groups": null,
+         "destination_ports": [
+          "*"
+         ],
+         "name": "traffic",
+         "protocols": [
+          "Any"
+         ],
+         "source_addresses": [
+          "*"
+         ],
+         "source_ip_groups": null
+        }
+       ]
+      }
+     ],
+     "priority": 100
+    }
+   },
+   "mode": "managed",
+   "name": "main",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_firewall_policy_rule_collection_group"
+  },
+  {
+   "address": "azurerm_managed_disk.data",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "disk_encryption_set_id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-example/providers/Microsoft.Compute/diskEncryptionSets/des-example",
+     "name": "disk-example",
+     "public_network_access_enabled": true,
+     "storage_account_type": "Premium_LRS",
+     "tier": ""
+    },
+    "after_unknown": {},
+    "before": {
+     "name": "disk-example",
+     "public_network_access_enabled": true,
+     "storage_account_type": "Premium_LRS",
+     "tier": ""
+    }
+   },
+   "mode": "managed",
+   "name": "data",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_managed_disk"
+  },
+  {
+   "address": "azurerm_network_security_rule.db",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "access": "Allow",
+     "destination_address_prefix": "*",
+     "destination_port_range": "5432",
+     "direction": "Inbound",
+     "name": "AllowDatabase",
+     "priority": 100,
+     "protocol": "Tcp",
+     "source_address_prefix": "10.0.0.0/8"
+    },
+    "after_unknown": {},
+    "before": {
+     "access": "Allow",
+     "destination_address_prefix": "*",
+     "destination_port_range": "5432",
+     "direction": "Inbound",
+     "name": "AllowDatabase",
+     "priority": 100,
+     "protocol": "Tcp",
+     "source_address_prefix": "*"
+    }
+   },
+   "mode": "managed",
+   "name": "db",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_network_security_rule"
+  },
+  {
+   "address": "azurerm_servicebus_namespace_customer_managed_key.events[0]",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "after": {
+     "key_vault_key_id": "https://kv-example.vault.azure.net/keys/main/00000000000000000000000000000000"
+    },
+    "after_unknown": {},
+    "before": null
+   },
+   "index": 0,
+   "mode": "managed",
+   "name": "events",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_servicebus_namespace_customer_managed_key"
+  },
+  {
+   "address": "azurerm_storage_account.data",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "account_replication_type": "GRS",
+     "allow_nested_items_to_be_public": false,
+     "blob_properties": [],
+     "customer_managed_key": [
+      {
+       "key_vault_key_id": "https://kv-example.vault.azure.net/keys/main/00000000000000000000000000000000",
+       "user_assigned_identity_id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-example/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-example"
+      }
+     ],
+     "https_traffic_only_enabled": true,
+     "identity": [
+      {
+       "identity_ids": [
+        "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-example/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-example"
+       ],
+       "type": "UserAssigned"
+      }
+     ],
+     "immutability_policy": [],
+     "infrastructure_encryption_enabled": false,
+     "local_user_enabled": true,
+     "min_tls_version": "TLS1_2",
+     "name": "stexample",
+     "network_rules": [],
+     "public_network_access": "Enabled",
+     "public_network_access_enabled": true,
+     "share_properties": [],
+     "shared_access_key_enabled": true
+    },
+    "after_unknown": {},
+    "before": {
+     "account_replication_type": "GRS",
+     "allow_nested_items_to_be_public": false,
+     "blob_properties": [],
+     "customer_managed_key": [],
+     "https_traffic_only_enabled": true,
+     "identity": [
+      {
+       "identity_ids": [
+        "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-example/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-example"
+       ],
+       "type": "UserAssigned"
+      }
+     ],
+     "immutability_policy": [],
+     "infrastructure_encryption_enabled": false,
+     "local_user_enabled": true,
+     "min_tls_version": "TLS1_2",
+     "name": "stexample",
+     "network_rules": [],
+     "public_network_access": "Enabled",
+     "public_network_access_enabled": true,
+     "share_properties": [],
+     "shared_access_key_enabled": true
+    }
+   },
+   "mode": "managed",
+   "name": "data",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_storage_account"
+  }
+ ],
+ "terraform_version": "1.10.5",
+ "timestamp": "2026-12-31T10:36:30Z"
+}

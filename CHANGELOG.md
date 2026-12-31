@@ -8,6 +8,10 @@
 - Say when a network control acts on a critical resource, such as a security rule on the subnet
   that its group protects.
 - Follow DNS, network peerings, load balancers and private endpoints to critical resources.
+- Report databases, file services and other administration ports that open to the internet, not
+  only SSH and RDP, also when Azure Firewall publishes them (`AO-AZURE-101`).
+- Report Azure Firewall rules that allow everything (`AO-AZURE-121`).
+- Report the loss of your own encryption key (`AO-AZURE-113`).
 - Report less capacity (`AO-AZURE-119`): smaller sizes, fewer instances, less storage or lower
   scaling limits. Report the restart that a new size needs (`AO-AZURE-120`).
 
