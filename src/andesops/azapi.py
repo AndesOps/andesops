@@ -17,6 +17,7 @@ from andesops.arm_types import TYPES
 from andesops.evidence import (
     Comparison,
     Resource,
+    Setting,
     Signal,
     compare,
     compared_by_kind,
@@ -442,8 +443,9 @@ for _kind in _COSMOS:
 
 # What the rules read of each type, and whether they ignore a value that is no longer set.
 _USED: dict[str, dict[str, bool]] = {}
-for _item in (*settings.SETTINGS, *protection.SETTINGS, *protection.COMPARISONS,
-              *capacity.COMPARISONS):
+_RULES: tuple[Setting | Comparison, ...] = (
+    *settings.SETTINGS, *protection.SETTINGS, *protection.COMPARISONS, *capacity.COMPARISONS)
+for _item in _RULES:
     for _kind in _item.kinds:
         _paths = _USED.setdefault(_kind, {"severity": True})
         _paths[_item.path] = isinstance(_item, Comparison) and _item.unset == "ignore"
