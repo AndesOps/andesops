@@ -70,9 +70,9 @@ def analyze(
                 node["address"] = change.address
             nodes.append(node)
         report["dependency_graph"] = {
-            "schema_version": "0.1",
+            "schema_version": "0.2",
             "status": "partial" if graph.available else "not_available",
-            "scope": "root_singleton_configuration_evidence",
+            "scope": "module_and_instance_configuration_evidence",
             "plan_incomplete": incomplete,
             "nodes": nodes,
             "edges": [
@@ -86,12 +86,15 @@ def analyze(
             "unmapped_resource_count": len(plan.changes) - len(graph.nodes),
             "unresolved_reference_groups": graph.unresolved_reference_groups,
             "unmatched_reference_entries": graph.unmatched_reference_entries,
+            "unresolved_local_references": graph.unresolved_local_references,
             "invalid_reference_groups": graph.invalid_reference_groups,
             "budget_exhausted": graph.budget_exhausted,
             "limitations": [
                 "Configuration evidence only; no runtime dependency or outage assertion.",
-                "Indexed, moved, deposed, ambiguous and child-module resources are excluded.",
-                "Locals, variables, module outputs and dynamic blocks are not resolved.",
+                "Moved, deposed, ambiguous and undeclared resources are excluded.",
+                "References through locals are not resolved; Terraform does not export them.",
+                "Dynamic blocks, lifecycle rules and provisioners are not covered.",
+                "References to a whole resource or dynamic key cover all of its instances.",
                 "Unmatched entries may include redundant attribute traversals.",
                 "Missing edges do not prove independence or a safe deployment.",
                 "Graph findings are advisory and do not affect the destructive-change gate.",

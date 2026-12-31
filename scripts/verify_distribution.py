@@ -72,7 +72,8 @@ def verify_archives(wheel, source, version):
             "pyproject.toml", "README.md", "src/andesops/cli.py",
             "tests/fixtures/synthetic.plan.json", "tests/fixtures/dependencies.plan.json",
         )), "Source archive missing required files")
-        allowed = {"tests/fixtures/synthetic.plan.json", "tests/fixtures/dependencies.plan.json"}
+        allowed = {"tests/fixtures/synthetic.plan.json", "tests/fixtures/dependencies.plan.json",
+                   "tests/fixtures/terraform-modules/change.plan.json"}
         for name in names:
             relative = name.removeprefix(prefix)
             require(not relative.endswith((".tfstate", ".tfplan", ".tfvars", ".plan.json"))

@@ -6,7 +6,7 @@ AndesOps estimates **potential** affected resources by walking the observed
 configuration dependency graph. It does not infer actual service traffic,
 availability, outage likelihood, cost, severity or production risk.
 The [dependency evidence contract](dependency-graph.md) defines the intentionally
-narrow root-module singleton scope. Missing graph evidence is not evidence of
+limited scope. Missing graph evidence is not evidence of
 independence.
 
 Use `andesops scan --plan plan.json --impact`. The flag implies
@@ -19,7 +19,7 @@ A seed is a managed resource change with operation create, update, delete,
 either replacement order, forget, or create-then-forget. Forget means a change in
 management ownership, not necessarily destruction. Read/no-op operations,
 including moves without other changes, do not seed impact. Ambiguous, moved,
-deposed, indexed, removed-from-configuration and other unmapped seeds remain
+deposed, removed-from-configuration and other unmapped seeds remain
 visible as not mapped, subject to the report's seed budget.
 
 The dependency graph points from a dependent to its dependency. The impact
@@ -95,5 +95,5 @@ still be unsafe. A nonzero result does not confirm an outage or give a probabili
 
 Tests use a hand-authored synthetic Azure plan and constructed graphs for
 branching, alternate paths, cycles, disconnected components, privacy, missing
-configuration, and budget boundaries. Actual Terraform-generated plan validation
-and coverage of modules and indexed resources are outstanding.
+configuration, and budget boundaries. Real plan coverage is described in
+the [dependency evidence contract](dependency-graph.md); cloud provider plans are outstanding.

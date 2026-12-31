@@ -82,21 +82,33 @@ class DependencyTests(unittest.TestCase):
         }
         self.assertNotIn((1, 3), pairs(graph(data)))
 
-    def test_indexed_target_not_guessed(self):
+    def test_for_each_target_is_mapped_and_key_redacted(self):
         data = fixture()
         data["resource_changes"][0]["address"] += '["private-key"]'
         resources(data)[0]["for_each_expression"] = {"references": ["var.items"]}
         result = graph(data)
-        self.assertEqual(result["unmapped_resource_count"], 1)
-        self.assertFalse(any(target == 1 for _, target in pairs(result)))
+        self.assertEqual(result["unmapped_resource_count"], 0)
+        self.assertIn((2, 1), pairs(result))
         self.assertNotIn("private-key", json.dumps(result))
 
-    def test_indexed_source_is_not_mapped_to_singleton(self):
+    def test_indexed_source_is_mapped_without_expansion_expression(self):
+        # Terraform 1.10 omits for_each_expression for calls such as toset(["a"]).
         data = fixture()
-        data["resource_changes"][3]["address"] += "[0]"
+        data["resource_changes"][3]["address"] += '["a"]'
         result = graph(data)
-        self.assertEqual(result["unmapped_resource_count"], 1)
-        self.assertFalse(any(source == 4 for source, _ in pairs(result)))
+        self.assertEqual(result["unmapped_resource_count"], 0)
+        self.assertLessEqual({(4, 1), (4, 3)}, pairs(result))
+
+    def test_references_next_to_constant_value_are_evidence(self):
+        data = fixture()
+        resources(data)[0]["expressions"] = {
+            "flag": {"constant_value": True, "references": ["azurerm_subnet.lab"]}}
+        result = graph(data)
+        self.assertIn((1, 3), pairs(result))
+        self.assertEqual(result["invalid_reference_groups"], 0)
+
+    def test_dynamic_block_blind_spot_is_disclosed(self):
+        self.assertIn("Dynamic blocks", " ".join(graph(fixture())["limitations"]))
 
     def test_module_resource_excluded_even_if_root_address_is_similar(self):
         data = fixture()
