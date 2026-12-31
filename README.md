@@ -95,6 +95,12 @@ reports both seed-target pair counts and distinct affected resource counts.
 See the [impact report contract](docs/impact-analysis.md) for scope, evidence,
 budgets and interpretation. The existing destructive-change gate is unchanged.
 
+## Package distribution (private preview)
+
+The release pipeline builds and validates a Python wheel and source archive.
+See [release and installation instructions](docs/releases.md). No public release
+or PyPI package is currently available.
+
 ## Development
 
 ```bash
