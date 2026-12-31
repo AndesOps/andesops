@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0a5 (alpha)
 - Add a Markdown summary (`--format markdown`).
 - Add twelve Azure rules that compare settings before and after, `AO-AZURE-101` to `112`:
   management ports, public and anonymous access, firewalls, keys, TLS, HTTPS, address ranges,
