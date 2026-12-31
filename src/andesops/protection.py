@@ -9,7 +9,6 @@ from collections.abc import Iterator
 
 from andesops.evidence import (
     Comparison,
-    Loses,
     Resource,
     Setting,
     Signal,
