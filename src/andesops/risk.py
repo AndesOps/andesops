@@ -9,6 +9,7 @@ from andesops.dependencies import resource_type
 from andesops.evidence import Signal
 from andesops.impact import ImpactReport, SeedImpact
 from andesops.plan import Change, Plan
+from andesops.reach import Reach
 
 LEVELS = ("high", "medium", "low")
 DESTRUCTIVE = frozenset({"delete", "replace-delete-first", "replace-create-first"})
@@ -176,29 +177,43 @@ def _azure(change: Change, targets: list[Change]) -> Iterator[Signal]:
         yield Signal("high", "AO-AZURE-006", f"Protects against deletion and will be {action}.")
 
 
+def _marked(count: int, verb: str) -> str:
+    noun = "resource that is" if count == 1 else "resources that are"
+    return verb.format(f"{count} {noun} marked as critical", "s" if count == 1 else "")
+
+
 def _critical(
     change: Change, seed: SeedImpact | None, signals: list[Signal], critical: Set[int],
-    changes: dict[int, Change],
+    changes: dict[int, Change], reach: Reach,
 ) -> Iterator[Signal]:
-    """Raise the attention of what the team marked, and of what it depends on.
+    """Raise the attention of what the team marked, and explain what reaches it.
 
     A new resource and a change of tags stay as they are. A plain update of a critical
     resource is medium; anything that another rule already found to be medium is high.
     """
-    if change.operation in ("create", "create-then-forget") or change.tags_only:
+    if not critical or change.tags_only:
         return
+    new = change.operation in ("create", "create-then-forget")
     attention = min((item.attention for item in signals), key=LEVELS.index)
-    if change.index in critical:
+    if change.index in critical and not new:
         plain = all(item.rule_id == "AO-RISK-005" for item in signals if item.attention != "low")
         yield Signal("medium" if plain else "high", "AO-RISK-009",
                      "Changes a resource that the policy marks as critical.")
-    count = sum(item.resource_index in critical
-                and changes[item.resource_index].operation != "delete"
-                for item in (seed.affected if seed is not None else ()))
-    if count and attention != "low":
+    if attention == "low":
+        return
+    # What is deleted or still does not exist cannot be interrupted.
+    marked = {index for index in critical if changes[index].operation not in (
+        "delete", *(("create", "create-then-forget") if new else ()))}
+    dependents = marked & {item.resource_index for item in (seed.affected if seed else ())}
+    if dependents and not new:
         yield Signal(attention, "AO-RISK-009",
-                     f"{count} resource{' that is' if count == 1 else 's that are'} marked as "
-                     f"critical depend{'s' if count == 1 else ''} on it.")
+                     _marked(len(dependents), "{0} depend{1} on it."))
+    reached = reach.of(change.index)
+    if reached is None:
+        yield Signal(attention, "AO-RISK-009",
+                     "It could act on critical resources; the plan is too large to check.")
+    elif others := (marked & reached) - dependents:
+        yield Signal(attention, "AO-RISK-009", _marked(len(others), "It acts on {0}."))
 
 
 def assess(
@@ -221,6 +236,7 @@ def assess(
                 == "azurerm_private_endpoint"):
             continue
         targets[edge.dependent_index].append(target)
+    reach = Reach(plan)
     assessments = []
     for change in plan.changes:
         if change.mode != "managed" or change.operation in ("no-op", "read", "unsupported"):
@@ -230,7 +246,8 @@ def assess(
             found = _Dependents(found.direct, found.total, True, 0) if found.total else None
         signals = [_general(change, found), *change.weakened,
                    *_azure(change, targets[change.index])]
-        signals += list(_critical(change, seeds.get(change.index), signals, critical, changes))
+        signals += list(_critical(
+            change, seeds.get(change.index), signals, critical, changes, reach))
         # The sort is stable: at equal attention, a specific rule explains more.
         signals.sort(key=lambda item: (
             LEVELS.index(item.attention), item.rule_id.startswith("AO-RISK")))
