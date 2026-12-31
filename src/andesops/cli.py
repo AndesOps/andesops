@@ -8,6 +8,7 @@ from pathlib import Path
 
 from andesops import markdown, text
 from andesops.analysis import analyze
+from andesops.explain import explain, listing
 from andesops.plan import PlanError, load_plan
 from andesops.policy import Policy, PolicyError, load_policy
 
@@ -36,7 +37,17 @@ def main(argv: list[str] | None = None) -> int:
     scan.add_argument("--opentofu", action="store_true",
                       help="The plan was made by OpenTofu without -target or -exclude; "
                            "OpenTofu does not record whether a plan is complete.")
+    about = subcommands.add_parser("explain", help="Say why a rule matters and what to check.")
+    about.add_argument("rule", nargs="?", help="Such as AO-AZURE-101; without it, list them all.")
     args = parser.parse_args(argv)
+    if args.command == "explain":
+        answer = listing() if args.rule is None else explain(args.rule)
+        if answer is None:
+            print("AndesOps: that rule does not exist; andesops explain lists them all.",
+                  file=sys.stderr)
+            return 3
+        print(answer)
+        return 0
     try:
         policy = load_policy(args.policy) if args.policy is not None else None
         if args.fail_on is not None:

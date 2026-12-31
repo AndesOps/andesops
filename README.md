@@ -61,6 +61,12 @@ terraform show -json tfplan > plan.json
 andesops scan --plan plan.json --format text --include-addresses
 ```
 
+To know more about a rule of the review, without opening the documentation:
+
+```bash
+andesops explain AO-AZURE-101
+```
+
 > [!WARNING]
 > Plans can contain secrets. Do not commit or publish `tfplan` or `plan.json`.
 

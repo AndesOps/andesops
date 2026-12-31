@@ -3,6 +3,7 @@
 from collections import Counter
 from typing import Any
 
+from andesops.explain import RULES
 from andesops.risk import LEVELS
 
 LABELS = {
@@ -30,6 +31,8 @@ CAUSES = {
     "delete_because_no_move_target": "It was moved to an address that is not declared.",
 }
 MAX_ITEMS = 50
+# A summary helps when there is more to read than what fits on a screen.
+SUMMARY_FROM, SUMMARY_SIZE = 6, 3
 
 
 def count_of(number: int, noun: str) -> str:
@@ -53,6 +56,34 @@ def details(item: dict[str, Any]) -> list[tuple[str, str, str]]:
     lines += [("Check", text, "") for text in dict.fromkeys(
         signal["recommendation"] for signal in item["signals"]) if text]
     return lines
+
+
+def summary(risk: dict[str, Any]) -> list[tuple[str, str, str, str, str]]:
+    """The main reasons of a long review: (attention, reason, rule, a change, other changes).
+
+    Changes with the same main reason count as one. Critical resources go first, then the
+    reasons that know the type of the resource, and then the ones with more changes.
+    """
+    changes = [item for item in risk["changes"] if item["attention"] != "low"]
+    if len(changes) < SUMMARY_FROM:
+        return []
+    groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for item in changes:
+        rules = [signal["rule_id"] for signal in item["signals"]
+                 if signal["attention"] == item["attention"]]
+        rule = "AO-RISK-009" if "AO-RISK-009" in rules else rules[0]
+        groups.setdefault((item["attention"], rule), []).append(item)
+
+    def order(entry: tuple[tuple[str, str], list[dict[str, Any]]]) -> tuple[int, int, int]:
+        (attention, rule), items = entry
+        kind = 0 if rule == "AO-RISK-009" else 2 if rule.startswith("AO-RISK") else 1
+        return LEVELS.index(attention), kind, -len(items)
+
+    result = []
+    for (attention, rule), items in sorted(groups.items(), key=order)[:SUMMARY_SIZE]:
+        others = f" and {count_of(len(items) - 1, 'more change')}" if len(items) > 1 else ""
+        result.append((attention, RULES[rule].title, rule, name_of(items[0]), others))
+    return result
 
 
 def notes(report: dict[str, Any]) -> list[str]:
@@ -104,6 +135,10 @@ def render(report: dict[str, Any]) -> str:
         f"  Overall attention: {risk['overall_attention'].upper()}",
         "  Changes: " + ", ".join(f"{counts[level]} {level}" for level in LEVELS),
     ]
+    if first := summary(risk):
+        lines += ["", "LOOK FIRST"]
+        lines += [f"  {number}. {reason} [{rule}]\n     {name}{others}"
+                  for number, (_, reason, rule, name, others) in enumerate(first, start=1)]
     shown = risk["changes"][:MAX_ITEMS]
     for level in LEVELS:
         items = [item for item in shown if item["attention"] == level]
