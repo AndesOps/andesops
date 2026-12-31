@@ -8,7 +8,7 @@ from andesops.plan import Plan
 from andesops.policy import Policy, critical_resources, evaluate, unmatched_critical
 from andesops.risk import DESTRUCTIVE, RECOMMENDATIONS, assess
 
-MANAGEMENT = frozenset({"forget", "create-then-forget"})
+MANAGEMENT = frozenset({"forget", "create-then-forget", "forget-then-create"})
 
 
 def analyze(
@@ -44,6 +44,11 @@ def analyze(
     ]
     if plan.complete is not True:
         limitations.append("Plan completeness is unconfirmed or false.")
+    if plan.complete is None:
+        limitations.append("OpenTofu never states it; use --opentofu if it made this plan.")
+    if plan.assumed_complete:
+        limitations.append("Completeness is assumed: OpenTofu does not record whether -target "
+                           "or -exclude left something out.")
     if plan.unsupported:
         limitations.append("Unsupported or deferred plan operations detected.")
     if plan.errored:
@@ -52,6 +57,8 @@ def analyze(
     report: dict[str, Any] = {
         "schema_version": "0.1",
         "analysis_status": "incomplete" if incomplete else "complete_within_scope",
+        "plan_completeness": ("assumed" if plan.assumed_complete else "unconfirmed"
+                              if plan.complete is None else "stated"),
         "resource_count": len(plan.changes),
         "operation_counts": dict(sorted(counts.items())),
         "unknown_value_resources": sum(c.unknown_values for c in plan.changes),

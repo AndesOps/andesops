@@ -7,6 +7,7 @@ from andesops.risk import LEVELS
 LABELS = {
     "create": "create", "update": "update", "delete": "delete", "forget": "forget",
     "create-then-forget": "create, then forget",
+    "forget-then-create": "forget, then create",
     "replace-delete-first": "replace (delete first)",
     "replace-create-first": "replace (create first)",
 }
@@ -55,6 +56,12 @@ def details(item: dict[str, Any]) -> list[tuple[str, str, str]]:
 
 def notes(report: dict[str, Any]) -> list[str]:
     result = []
+    if report["plan_completeness"] == "unconfirmed":
+        result.append("Note: the plan does not say whether it is complete. OpenTofu never does; "
+                      "if it made this plan, use --opentofu.")
+    elif report["plan_completeness"] == "assumed":
+        result.append("Note: OpenTofu does not record whether -target or -exclude left "
+                      "something out of the plan.")
     if unresolved := report["dependency_graph"]["unresolved_dependent_count"]:
         result.append(
             f"Note: {count_of(unresolved, 'new resource')} may have dependencies that could not be "

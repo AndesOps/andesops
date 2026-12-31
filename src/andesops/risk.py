@@ -13,7 +13,9 @@ from andesops.reach import Reach
 
 LEVELS = ("high", "medium", "low")
 DESTRUCTIVE = frozenset({"delete", "replace-delete-first", "replace-create-first"})
-FORGET = frozenset({"forget", "create-then-forget"})
+CREATE_AND_FORGET = frozenset({"create-then-forget", "forget-then-create"})
+FORGET = CREATE_AND_FORGET | {"forget"}
+NEW = CREATE_AND_FORGET | {"create"}
 
 # What a person should check before approving. None of it was checked by AndesOps.
 RECOMMENDATIONS = {
@@ -193,7 +195,7 @@ def _critical(
     """
     if not critical or change.tags_only:
         return
-    new = change.operation in ("create", "create-then-forget")
+    new = change.operation in NEW
     attention = min((item.attention for item in signals), key=LEVELS.index)
     if change.index in critical and not new:
         plain = all(item.rule_id == "AO-RISK-005" for item in signals if item.attention != "low")
@@ -203,7 +205,7 @@ def _critical(
         return
     # What is deleted or still does not exist cannot be interrupted.
     marked = {index for index in critical if changes[index].operation not in (
-        "delete", *(("create", "create-then-forget") if new else ()))}
+        {"delete"} | (NEW if new else frozenset()))}
     dependents = marked & {item.resource_index for item in (seed.affected if seed else ())}
     if dependents and not new:
         yield Signal(attention, "AO-RISK-009",

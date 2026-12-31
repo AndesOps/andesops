@@ -125,6 +125,30 @@ class AnalysisTests(unittest.TestCase):
             self.assertEqual(main(["scan", "--plan", path]), 3)
         self.assertNotIn(path, err.getvalue())
 
+    def test_opentofu_does_not_state_completeness(self):
+        data = {"format_version": "1.2", "errored": False, "resource_changes": []}
+        for options, fields, completeness, status in (
+            ({}, {}, "unconfirmed", "incomplete"),
+            ({"opentofu": True}, {}, "assumed", "complete_within_scope"),
+            ({"opentofu": True}, {"errored": True}, "assumed", "incomplete"),
+            # What a plan says about itself is always believed.
+            ({"opentofu": True}, {"complete": False}, "stated", "incomplete"),
+            ({"opentofu": True}, {"complete": True}, "stated", "complete_within_scope"),
+        ):
+            with self.subTest(options=options, fields=fields):
+                report = analyze(parse_plan(data | fields, **options))
+                self.assertEqual((report["plan_completeness"], report["analysis_status"]),
+                                 (completeness, status))
+
+    def test_forget_then_create(self):
+        data = {"format_version": "1.2", "complete": True, "resource_changes": [
+            {"address": "t.a", "mode": "managed", "change": {"actions": actions}}
+            for actions in (["forget", "create"],)]}
+        report = analyze(parse_plan(data, include_dependencies=True), include_risk=True)
+        self.assertEqual(report["analysis_status"], "complete_within_scope")
+        self.assertEqual(report["operation_counts"], {"forget-then-create": 1})
+        self.assertEqual(report["risk_assessment"]["changes"][0]["rule_id"], "AO-RISK-004")
+
     def test_cli_incomplete_fails_closed(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "input.json"
