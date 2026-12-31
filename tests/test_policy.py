@@ -238,6 +238,68 @@ class CriticalTests(unittest.TestCase):
         self.assertEqual(found, {"mssql_firewall_rule.r": [
             ("medium", "It acts on 1 resource that is marked as critical.")]})
 
+    def reached(self, changed, links):
+        """Whether an update of a resource acts on a critical one, in a small network."""
+        same = ("no-op", {"x": 1, "tags": {}})
+        links = [tuple(f"azurerm_{name}" for name in link) for link in links]
+        base = {name: same for link in links for name in link}
+        found = self.acts(base | {f"azurerm_{changed}": ("update", {"x": 2, "tags": {}})}, links)
+        return bool(found[changed])
+
+    def test_dns(self):
+        link = "private_dns_zone_virtual_network_link.l"
+        links = [("private_dns_a_record.api", "private_dns_zone.z"), (link, "private_dns_zone.z"),
+                 (link, "virtual_network.v"), ("subnet.shop", "virtual_network.v")]
+        self.assertTrue(self.reached(link, links))
+        self.assertTrue(self.reached("private_dns_zone.z", links))
+        # One record does not change everything in the network, only what it leads to.
+        self.assertFalse(self.reached("private_dns_a_record.api", links))
+        for target, expected in (("public_ip.shop", True), ("public_ip.other", False)):
+            self.assertEqual(self.reached("dns_a_record.api", [
+                ("dns_a_record.api", "dns_zone.z"), ("dns_a_record.api", target)]), expected)
+        self.assertTrue(self.reached("dns_a_record.api", [("dns_a_record.api", "dns_zone.shop")]))
+        zone = [("dns_a_record.shop", "dns_zone.z"), ("dns_a_record.api", "dns_zone.z")]
+        self.assertTrue(self.reached("dns_zone.z", zone))
+        self.assertFalse(self.reached("dns_a_record.api", zone))
+
+    def test_peerings(self):
+        near, far = "virtual_network_peering.near", "virtual_network_peering.far"
+        links = [(near, "virtual_network.a"), (near, "virtual_network.b"),
+                 (far, "virtual_network.c"), (far, "virtual_network.a"),
+                 ("subnet.shop", "virtual_network.b")]
+        self.assertTrue(self.reached(near, links))
+        # A peering is not transitive, and changing a network does not change its peerings.
+        self.assertFalse(self.reached(far, links))
+        self.assertFalse(self.reached("virtual_network.a", links))
+
+    def test_load_balancers(self):
+        rule, probe, pool = "lb_rule.r", "lb_probe.p", "lb_backend_address_pool.b"
+        join = "network_interface_backend_address_pool_association.j"
+        links = [(rule, "lb.l"), (rule, pool), (rule, probe), (probe, "lb.l"), (pool, "lb.l"),
+                 (join, pool), (join, "network_interface.n"),
+                 ("linux_virtual_machine.shop", "network_interface.n"),
+                 ("lb_rule.other", "lb.l"), ("lb_rule.other", "lb_backend_address_pool.empty")]
+        for changed in (rule, probe, pool, join, "lb.l"):
+            with self.subTest(changed=changed):
+                self.assertTrue(self.reached(changed, links))
+        self.assertFalse(self.reached("lb_rule.other", links))
+        self.assertFalse(self.reached("lb_backend_address_pool.empty", links))
+        self.assertTrue(self.reached(rule, [(rule, "lb.shop")]))
+
+    def test_services_that_lead_to_others(self):
+        for pointer in ("private_endpoint.e", "traffic_manager_azure_endpoint.e",
+                        "cdn_frontdoor_origin.e"):
+            with self.subTest(pointer=pointer):
+                self.assertTrue(self.reached(pointer, [(pointer, "linux_web_app.shop")]))
+                # It does not act on what else uses that service.
+                self.assertFalse(self.reached(pointer, [
+                    (pointer, "mssql_server.s"), ("mssql_database.shop", "mssql_server.s")]))
+        self.assertFalse(self.reached("private_endpoint.e", [("private_endpoint.e",
+                                                              "subnet.shop")]))
+        route, group = "cdn_frontdoor_route.r", "cdn_frontdoor_origin_group.g"
+        self.assertTrue(self.reached(route, [(route, group), ("cdn_frontdoor_origin.o", group),
+                                             ("cdn_frontdoor_origin.o", "linux_web_app.shop")]))
+
     def test_a_plan_too_large_to_follow_says_so(self):
         changes = {"azurerm_route.r": ("update", {"x": 2, "tags": {}}),
                    "azurerm_route_table.t": ("no-op", {"x": 1, "tags": {}}),
@@ -248,8 +310,9 @@ class CriticalTests(unittest.TestCase):
 
     def test_control_types_exist_in_the_provider(self):
         types = set((ROOT / "tests/fixtures/azurerm/types.txt").read_text().split())
-        used = {name for table in (reach.PARTS, reach.JOINS)
+        used = {name for table in (reach.PARTS, reach.JOINS, reach.MEMBERS)
                 for kind, targets in table.items() for name in (kind, *targets)}
+        used |= reach.POINTERS | reach._NOT_POINTED
         known = types | {f"azurerm_{name}" for name in types}
         self.assertEqual(used - known, set())
 

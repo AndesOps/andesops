@@ -5,18 +5,24 @@ backup is kept, so they are compared with their previous value instead of being 
 """
 
 import re
-from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from collections.abc import Iterator
 
 from andesops.evidence import (
+    Comparison,
+    Loses,
     Resource,
     Setting,
     Signal,
     by_kind,
+    compare,
+    compared_by_kind,
     is_false,
     is_true,
     is_unknown,
     kinds,
+    less,
+    level,
+    number,
     one_of,
     strings,
     unclear,
@@ -24,62 +30,23 @@ from andesops.evidence import (
     weak_settings,
 )
 
-# Receives the values before and after, the latter empty if unset; None if it cannot tell.
-Loses = Callable[[list[object], list[object]], bool | None]
-
-
-@dataclass(frozen=True, slots=True)
-class Comparison:
-    rule_id: str
-    attention: str
-    reason: str
-    path: str
-    kinds: frozenset[str]
-    loses: Loses
-    # Meaning of a value that is no longer set: "lost", "unclear" or "ignore".
-    unset: str = "unclear"
-
-
-def _less(read: Callable[[object], float | None]) -> Loses:
-    def loses(before: list[object], after: list[object]) -> bool | None:
-        old = read(before[0])
-        if old is None:
-            return None
-        if not after:
-            return old > 0
-        new = read(after[0])
-        return None if new is None else new < old
-    return loses
-
-
-def _number(value: object) -> float | None:
-    return value if isinstance(value, int | float) and not isinstance(value, bool) else None
-
 
 def _zero_is_forever(value: object) -> float | None:
-    return float("inf") if (number := _number(value)) == 0 else number
+    return float("inf") if (days := number(value)) == 0 else days
 
 
 def _duration(value: object) -> float | None:
     """Approximate days of an ISO 8601 duration; enough to order the usual ones."""
     if not isinstance(value, str):
         return None
-    number = r"(?:([0-9]{1,6})%s)?"
+    part = r"(?:([0-9]{1,6})%s)?"
     match = re.fullmatch(
-        "P" + "".join(number % unit for unit in "YMWD")
-        + "(?:T" + "".join(number % unit for unit in "HMS") + ")?", value)
+        "P" + "".join(part % unit for unit in "YMWD")
+        + "(?:T" + "".join(part % unit for unit in "HMS") + ")?", value)
     if match is None or not any(match.groups()):
         return None
     sizes = (365, 30, 7, 1, 1 / 24, 1 / 1440, 1 / 86400)
-    return sum(int(part or 0) * size for part, size in zip(match.groups(), sizes, strict=True))
-
-
-def _level(*names: str) -> Callable[[object], float | None]:
-    """Order of a named level, from the weakest."""
-    def read(value: object) -> float | None:
-        name = value.lower() if isinstance(value, str) else ""
-        return names.index(name) if name in names else None
-    return read
+    return sum(int(amount or 0) * size for amount, size in zip(match.groups(), sizes, strict=True))
 
 
 def _copies(value: object) -> frozenset[str] | None:
@@ -246,10 +213,10 @@ SETTINGS = (
           ("kubernetes_cluster_node_pool", "security."))),
 )
 
-_DAYS, _FOREVER, _ISO = _less(_number), _less(_zero_is_forever), _less(_duration)
-_INSPECTION = _less(_level("off", "alert", "deny"))
-_WAF = _less(_level("detection", "prevention"))
-_LOCK = _less(_level("disabled", "unlocked", "locked"))
+_DAYS, _FOREVER, _ISO = less(number), less(_zero_is_forever), less(_duration)
+_INSPECTION = less(level("off", "alert", "deny"))
+_WAF = less(level("detection", "prevention"))
+_LOCK = less(level("disabled", "unlocked", "locked"))
 
 COMPARISONS = (
     *(Comparison("AO-AZURE-114", "medium", _BACKUPS, path, kinds(names), loses, unset)
@@ -276,7 +243,7 @@ COMPARISONS = (
           # Unset when the account changes to the other backup type, which is no loss itself.
           ("cosmosdb_account", "backup.retention_in_hours", _DAYS, "ignore"),
           ("cosmosdb_account", "backup.tier",
-           _less(_level("continuous7days", "continuous30days")), "ignore"))),
+           less(level("continuous7days", "continuous30days")), "ignore"))),
     *(Comparison("AO-AZURE-114", "medium", _DELETED, path, kinds(names), loses, unset)
       for names, path, loses, unset in (
           ("storage_account", "blob_properties.delete_retention_policy.days", _DAYS, "lost"),
@@ -288,7 +255,7 @@ COMPARISONS = (
            "soft_delete_retention_days", _DAYS, "unclear"),
           ("data_protection_backup_vault", "retention_duration_in_days", _DAYS, "unclear"),
           ("data_protection_backup_vault", "soft_delete",
-           _less(_level("off", "on", "alwayson")), "unclear"),
+           less(level("off", "on", "alwayson")), "unclear"),
           # Without a value, the data is kept forever.
           ("kusto_database", "soft_delete_period", _ISO, "ignore"))),
     *(Comparison("AO-AZURE-114", "medium", _LOGS, path, kinds(names), loses)
@@ -331,15 +298,15 @@ COMPARISONS = (
         "virtual_machine_scale_set windows_virtual_machine_scale_set"), _fewer_zones, "lost"),
     Comparison("AO-AZURE-115", "medium", _ZONES, "default_node_pool.zones",
                kinds("kubernetes_cluster"), _fewer_zones, "lost"),
-    *(Comparison("AO-AZURE-115", "medium", _FAILOVER, path, kinds(names), _less(levels), "lost")
+    *(Comparison("AO-AZURE-115", "medium", _FAILOVER, path, kinds(names), less(levels), "lost")
       for names, path, levels in (
           ("mysql_flexible_server postgresql_flexible_server", "high_availability.mode",
            # Even the lowest level is lost when the block is removed.
-           _level("", "samezone", "zoneredundant")),
+           level("", "samezone", "zoneredundant")),
           ("mongo_cluster", "high_availability_mode",
-           _level("disabled", "zoneredundantpreferred")),
+           level("disabled", "zoneredundantpreferred")),
           ("horizondb_cluster", "read_write_pool.high_availability_mode",
-           _level("disabled", "anyzone", "zoneredundant")))),
+           level("disabled", "anyzone", "zoneredundant")))),
     *(Comparison("AO-AZURE-115", "medium", _REPLICAS, path, kinds(names), _DAYS)
       for names, path in (
           ("search_service", "replica_count"), ("mssql_database", "read_replica_count"),
@@ -369,29 +336,7 @@ COMPARISONS = (
 )
 
 _BY_KIND = by_kind(SETTINGS)
-_COMPARED: dict[str, list[Comparison]] = {}
-for _comparison in COMPARISONS:
-    for _kind in _comparison.kinds:
-        _COMPARED.setdefault(_kind, []).append(_comparison)
-
-
-def _compare(item: Resource) -> Iterator[Signal]:
-    for rule in _COMPARED.get(item.kind, ()):
-        before = [value for value in values(item.before, rule.path) if value is not None]
-        if not before or rule.loses(before, []) is False:
-            continue
-        if is_unknown(item.unknown, rule.path):
-            yield unclear(rule.rule_id)
-            continue
-        after = [value for value in values(item.after, rule.path) if value is not None]
-        if before == after:
-            continue
-        lost = (rule.loses(before, after) if after or rule.unset == "lost"
-                else None if rule.unset == "unclear" else False)
-        if lost:
-            yield Signal(rule.attention, rule.rule_id, rule.reason)
-        elif lost is None:
-            yield unclear(rule.rule_id)
+_COMPARED = compared_by_kind(COMPARISONS)
 
 
 def _severe(item: Resource) -> bool:
@@ -428,7 +373,7 @@ def _gateway_firewall(item: Resource) -> Iterator[Signal]:
     if item.kind != "azurerm_application_gateway":
         return
 
-    def level(value: object) -> int:
+    def grade(value: object) -> int:
         if strings(value, "firewall_policy_id"):
             # The mode is in the policy, which has its own rule.
             return 2
@@ -437,8 +382,8 @@ def _gateway_firewall(item: Resource) -> Iterator[Signal]:
         modes = [mode.lower() for mode in strings(value, "waf_configuration.firewall_mode")]
         return 2 if modes == ["prevention"] else 1
 
-    before = level(item.before)
-    if before and level(item.after) < before:
+    before = grade(item.before)
+    if before and grade(item.after) < before:
         if any(is_unknown(item.unknown, name)
                for name in ("firewall_policy_id", "waf_configuration")):
             yield unclear("AO-AZURE-117")
@@ -464,5 +409,6 @@ def _sign_in(item: Resource) -> Iterator[Signal]:
 def signals(item: Resource) -> Iterator[Signal]:
     if item.new:
         return
-    for check in (_switched_off, _compare, _diagnostics, _gateway_firewall, _sign_in):
+    yield from compare(item, _COMPARED)
+    for check in (_switched_off, _diagnostics, _gateway_firewall, _sign_in):
         yield from check(item)

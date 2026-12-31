@@ -127,3 +127,78 @@ def weak_settings(item: Resource, table: dict[str, list[Setting]]) -> Iterator[S
             yield Signal(setting.attention, setting.rule_id, setting.reason)
         elif None in after and not item.new:
             yield unclear(setting.rule_id)
+
+
+# Receives the values before and after, the latter empty if unset; None if it cannot tell.
+Loses = Callable[[list[object], list[object]], bool | None]
+
+
+@dataclass(frozen=True, slots=True)
+class Comparison:
+    rule_id: str
+    attention: str
+    reason: str
+    path: str
+    kinds: frozenset[str]
+    loses: Loses
+    # Meaning of a value that is no longer set: "lost", "unclear" or "ignore".
+    unset: str = "unclear"
+    # A setting that must stay the same, because it changes what the quantity means.
+    same: str = ""
+
+
+def less(read: Callable[[object], float | None]) -> Loses:
+    def loses(before: list[object], after: list[object]) -> bool | None:
+        old = read(before[0])
+        if old is None:
+            return None
+        if not after:
+            return old > 0
+        new = read(after[0])
+        return None if new is None else new < old
+    return loses
+
+
+def number(value: object) -> float | None:
+    return value if isinstance(value, int | float) and not isinstance(value, bool) else None
+
+
+def level(*names: str) -> Callable[[object], float | None]:
+    """Order of a named level, from the weakest."""
+    def read(value: object) -> float | None:
+        name = value.lower() if isinstance(value, str) else ""
+        return names.index(name) if name in names else None
+    return read
+
+
+def compared_by_kind(comparisons: Iterable[Comparison]) -> dict[str, list[Comparison]]:
+    result: dict[str, list[Comparison]] = {}
+    for comparison in comparisons:
+        for kind in comparison.kinds:
+            result.setdefault(kind, []).append(comparison)
+    return result
+
+
+def compare(
+    item: Resource, table: dict[str, list[Comparison]], what: str = UNCLEAR,
+) -> Iterator[Signal]:
+    """Signals for what a change reduces."""
+    for rule in table.get(item.kind, ()):
+        before = [value for value in values(item.before, rule.path) if value is not None]
+        if not before or rule.loses(before, []) is False:
+            continue
+        if rule.same and (is_unknown(item.unknown, rule.same) or (
+                values(item.before, rule.same) != values(item.after, rule.same))):
+            continue
+        if is_unknown(item.unknown, rule.path):
+            yield unclear(rule.rule_id, what)
+            continue
+        after = [value for value in values(item.after, rule.path) if value is not None]
+        if before == after:
+            continue
+        lost = (rule.loses(before, after) if after or rule.unset == "lost"
+                else None if rule.unset == "unclear" else False)
+        if lost:
+            yield Signal(rule.attention, rule.rule_id, rule.reason)
+        elif lost is None:
+            yield unclear(rule.rule_id, what)

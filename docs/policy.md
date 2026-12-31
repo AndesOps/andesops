@@ -35,9 +35,21 @@ A plan does not say which resources are important, so the team declares it with
 | New resource, or only tags | unchanged |
 
 A network control acts on resources that do not depend on it: a security rule belongs to a
-group, and an association applies the group to a subnet. AndesOps follows security rules,
-routes, NAT, firewall rules and DNS forwarding to what they act on, and to what depends on
-it. DNS records, peerings and load balancer rules are not followed yet.
+group, and an association applies the group to a subnet. AndesOps follows these controls to
+what they act on, and to what depends on it:
+
+| Control | Acts on |
+| --- | --- |
+| Security rules, routes, NAT and firewall rules | The subnets, interfaces and services that receive them |
+| Private DNS zones and DNS forwarding | The networks linked to them |
+| A DNS record | Its zone, and the resource that it leads to |
+| A peering or a virtual hub connection | The networks that it joins |
+| Rules, probes and pools of a load balancer | The balancer and the machines behind that pool |
+| Private endpoints, Traffic Manager endpoints and Front Door origins | The service that they lead to |
+
+A record does not act on the other records of its zone, and a load balancer rule does not act
+on the pools of other rules. AndesOps knows these links only when one resource refers to
+another in the configuration; it does not find an address or an identifier written as text.
 
 A policy with only critical rules blocks nothing: add `fail_on` or a deny rule, or use
 `--fail-on`. A critical rule that matches no resource is reported, because its pattern may

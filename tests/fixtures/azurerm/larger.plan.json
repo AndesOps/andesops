@@ -1,0 +1,641 @@
+{
+ "complete": true,
+ "configuration": {
+  "root_module": {
+   "resources": [
+    {
+     "address": "azurerm_eventhub_namespace.events",
+     "expressions": {
+      "capacity": {
+       "references": [
+        "local.w"
+       ]
+      },
+      "location": {
+       "references": [
+        "local.l"
+       ]
+      },
+      "name": {
+       "constant_value": "evhns-example"
+      },
+      "resource_group_name": {
+       "references": [
+        "local.rg"
+       ]
+      },
+      "sku": {
+       "constant_value": "Standard"
+      }
+     },
+     "mode": "managed",
+     "name": "events",
+     "provider_config_key": "azurerm",
+     "schema_version": 0,
+     "type": "azurerm_eventhub_namespace"
+    },
+    {
+     "address": "azurerm_kubernetes_cluster_node_pool.work",
+     "expressions": {
+      "auto_scaling_enabled": {
+       "constant_value": true
+      },
+      "kubernetes_cluster_id": {
+       "references": [
+        "local.p"
+       ]
+      },
+      "max_count": {
+       "references": [
+        "local.w"
+       ]
+      },
+      "min_count": {
+       "references": [
+        "local.w"
+       ]
+      },
+      "name": {
+       "constant_value": "work"
+      },
+      "vm_size": {
+       "constant_value": "Standard_D4s_v5"
+      }
+     },
+     "mode": "managed",
+     "name": "work",
+     "provider_config_key": "azurerm",
+     "schema_version": 1,
+     "type": "azurerm_kubernetes_cluster_node_pool"
+    },
+    {
+     "address": "azurerm_linux_virtual_machine.app",
+     "expressions": {
+      "admin_username": {
+       "constant_value": "exampleadmin"
+      },
+      "location": {
+       "references": [
+        "local.l"
+       ]
+      },
+      "name": {
+       "constant_value": "vm-example"
+      },
+      "network_interface_ids": {
+       "references": [
+        "local.p"
+       ]
+      },
+      "os_disk": [
+       {
+        "caching": {
+         "constant_value": "ReadWrite"
+        },
+        "storage_account_type": {
+         "constant_value": "Premium_LRS"
+        }
+       }
+      ],
+      "resource_group_name": {
+       "references": [
+        "local.rg"
+       ]
+      },
+      "size": {
+       "references": [
+        "local.w"
+       ]
+      },
+      "source_image_reference": [
+       {
+        "offer": {
+         "constant_value": "ubuntu-24_04-lts"
+        },
+        "publisher": {
+         "constant_value": "Canonical"
+        },
+        "sku": {
+         "constant_value": "server"
+        },
+        "version": {
+         "constant_value": "latest"
+        }
+       }
+      ]
+     },
+     "mode": "managed",
+     "name": "app",
+     "provider_config_key": "azurerm",
+     "schema_version": 0,
+     "type": "azurerm_linux_virtual_machine"
+    },
+    {
+     "address": "azurerm_managed_disk.data",
+     "expressions": {
+      "create_option": {
+       "constant_value": "Empty"
+      },
+      "disk_size_gb": {
+       "references": [
+        "local.w"
+       ]
+      },
+      "location": {
+       "references": [
+        "local.l"
+       ]
+      },
+      "name": {
+       "constant_value": "disk-example"
+      },
+      "resource_group_name": {
+       "references": [
+        "local.rg"
+       ]
+      },
+      "storage_account_type": {
+       "constant_value": "Premium_LRS"
+      }
+     },
+     "mode": "managed",
+     "name": "data",
+     "provider_config_key": "azurerm",
+     "schema_version": 1,
+     "type": "azurerm_managed_disk"
+    },
+    {
+     "address": "azurerm_mssql_database.orders",
+     "expressions": {
+      "name": {
+       "constant_value": "orders"
+      },
+      "server_id": {
+       "references": [
+        "local.p"
+       ]
+      },
+      "sku_name": {
+       "references": [
+        "local.w"
+       ]
+      }
+     },
+     "mode": "managed",
+     "name": "orders",
+     "provider_config_key": "azurerm",
+     "schema_version": 1,
+     "type": "azurerm_mssql_database"
+    },
+    {
+     "address": "azurerm_postgresql_flexible_server.pg",
+     "expressions": {
+      "location": {
+       "references": [
+        "local.l"
+       ]
+      },
+      "name": {
+       "constant_value": "pg-example"
+      },
+      "resource_group_name": {
+       "references": [
+        "local.rg"
+       ]
+      },
+      "sku_name": {
+       "references": [
+        "local.w"
+       ]
+      },
+      "storage_mb": {
+       "constant_value": 65536
+      },
+      "version": {
+       "constant_value": "16"
+      }
+     },
+     "mode": "managed",
+     "name": "pg",
+     "provider_config_key": "azurerm",
+     "schema_version": 0,
+     "type": "azurerm_postgresql_flexible_server"
+    },
+    {
+     "address": "azurerm_redis_cache.cache",
+     "expressions": {
+      "capacity": {
+       "references": [
+        "local.w"
+       ]
+      },
+      "family": {
+       "constant_value": "C"
+      },
+      "location": {
+       "references": [
+        "local.l"
+       ]
+      },
+      "name": {
+       "constant_value": "redis-example"
+      },
+      "resource_group_name": {
+       "references": [
+        "local.rg"
+       ]
+      },
+      "sku_name": {
+       "constant_value": "Standard"
+      }
+     },
+     "mode": "managed",
+     "name": "cache",
+     "provider_config_key": "azurerm",
+     "schema_version": 1,
+     "type": "azurerm_redis_cache"
+    },
+    {
+     "address": "azurerm_service_plan.web",
+     "expressions": {
+      "location": {
+       "references": [
+        "local.l"
+       ]
+      },
+      "name": {
+       "constant_value": "plan"
+      },
+      "os_type": {
+       "constant_value": "Linux"
+      },
+      "resource_group_name": {
+       "references": [
+        "local.rg"
+       ]
+      },
+      "sku_name": {
+       "constant_value": "P1v3"
+      },
+      "worker_count": {
+       "references": [
+        "local.w"
+       ]
+      }
+     },
+     "mode": "managed",
+     "name": "web",
+     "provider_config_key": "azurerm",
+     "schema_version": 1,
+     "type": "azurerm_service_plan"
+    }
+   ],
+   "variables": {
+    "weak": {}
+   }
+  }
+ },
+ "errored": false,
+ "format_version": "1.2",
+ "prior_state": {
+  "format_version": "1.0",
+  "values": {
+   "root_module": {
+    "resources": [
+     {
+      "address": "azurerm_eventhub_namespace.events",
+      "mode": "managed",
+      "name": "events",
+      "type": "azurerm_eventhub_namespace"
+     },
+     {
+      "address": "azurerm_kubernetes_cluster_node_pool.work",
+      "mode": "managed",
+      "name": "work",
+      "type": "azurerm_kubernetes_cluster_node_pool"
+     },
+     {
+      "address": "azurerm_linux_virtual_machine.app",
+      "mode": "managed",
+      "name": "app",
+      "type": "azurerm_linux_virtual_machine"
+     },
+     {
+      "address": "azurerm_managed_disk.data",
+      "mode": "managed",
+      "name": "data",
+      "type": "azurerm_managed_disk"
+     },
+     {
+      "address": "azurerm_mssql_database.orders",
+      "mode": "managed",
+      "name": "orders",
+      "type": "azurerm_mssql_database"
+     },
+     {
+      "address": "azurerm_postgresql_flexible_server.pg",
+      "mode": "managed",
+      "name": "pg",
+      "type": "azurerm_postgresql_flexible_server"
+     },
+     {
+      "address": "azurerm_redis_cache.cache",
+      "mode": "managed",
+      "name": "cache",
+      "type": "azurerm_redis_cache"
+     },
+     {
+      "address": "azurerm_service_plan.web",
+      "mode": "managed",
+      "name": "web",
+      "type": "azurerm_service_plan"
+     }
+    ]
+   }
+  }
+ },
+ "resource_changes": [
+  {
+   "address": "azurerm_eventhub_namespace.events",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "capacity": 8,
+     "identity": [],
+     "local_authentication_enabled": true,
+     "minimum_tls_version": "1.2",
+     "name": "evhns-example",
+     "network_rulesets": [],
+     "public_network_access_enabled": true,
+     "sku": "Standard"
+    },
+    "after_unknown": {},
+    "before": {
+     "capacity": 2,
+     "identity": [],
+     "local_authentication_enabled": true,
+     "minimum_tls_version": "1.2",
+     "name": "evhns-example",
+     "network_rulesets": [],
+     "public_network_access_enabled": true,
+     "sku": "Standard"
+    }
+   },
+   "mode": "managed",
+   "name": "events",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_eventhub_namespace"
+  },
+  {
+   "address": "azurerm_kubernetes_cluster_node_pool.work",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "max_count": 10,
+     "min_count": 3,
+     "mode": "User",
+     "name": "work",
+     "node_count": 0,
+     "priority": "Regular",
+     "security": [],
+     "vm_size": "Standard_D4s_v5"
+    },
+    "after_unknown": {},
+    "before": {
+     "max_count": 4,
+     "min_count": 1,
+     "mode": "User",
+     "name": "work",
+     "node_count": 0,
+     "priority": "Regular",
+     "security": [],
+     "vm_size": "Standard_D4s_v5"
+    }
+   },
+   "mode": "managed",
+   "name": "work",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_kubernetes_cluster_node_pool"
+  },
+  {
+   "address": "azurerm_linux_virtual_machine.app",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "identity": [],
+     "name": "vm-example",
+     "os_disk": [
+      {
+       "caching": "ReadWrite",
+       "diff_disk_settings": [],
+       "disk_encryption_set_id": "",
+       "disk_size_gb": 0,
+       "id": "",
+       "name": "",
+       "secure_vm_disk_encryption_set_id": "",
+       "security_encryption_type": "",
+       "storage_account_type": "Premium_LRS",
+       "write_accelerator_enabled": false
+      }
+     ],
+     "priority": "Regular",
+     "size": "Standard_D4s_v5"
+    },
+    "after_unknown": {},
+    "before": {
+     "identity": [],
+     "name": "vm-example",
+     "os_disk": [
+      {
+       "caching": "ReadWrite",
+       "diff_disk_settings": [],
+       "disk_encryption_set_id": null,
+       "disk_size_gb": null,
+       "id": null,
+       "name": null,
+       "secure_vm_disk_encryption_set_id": null,
+       "security_encryption_type": null,
+       "storage_account_type": "Premium_LRS",
+       "write_accelerator_enabled": false
+      }
+     ],
+     "priority": "Regular",
+     "size": "Standard_D2s_v5"
+    }
+   },
+   "mode": "managed",
+   "name": "app",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_linux_virtual_machine"
+  },
+  {
+   "address": "azurerm_managed_disk.data",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "disk_size_gb": 256,
+     "name": "disk-example",
+     "public_network_access_enabled": true,
+     "storage_account_type": "Premium_LRS",
+     "tier": ""
+    },
+    "after_unknown": {},
+    "before": {
+     "disk_size_gb": 128,
+     "name": "disk-example",
+     "public_network_access_enabled": true,
+     "storage_account_type": "Premium_LRS",
+     "tier": ""
+    }
+   },
+   "mode": "managed",
+   "name": "data",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_managed_disk"
+  },
+  {
+   "address": "azurerm_mssql_database.orders",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "identity": [],
+     "long_term_retention_policy": [],
+     "max_size_gb": 0,
+     "name": "orders",
+     "read_replica_count": 0,
+     "short_term_retention_policy": [],
+     "sku_name": "S3",
+     "storage_account_type": "Geo",
+     "threat_detection_policy": [],
+     "transparent_data_encryption_enabled": true,
+     "zone_redundant": false
+    },
+    "after_unknown": {},
+    "before": {
+     "identity": [],
+     "long_term_retention_policy": [],
+     "max_size_gb": 0,
+     "name": "orders",
+     "read_replica_count": 0,
+     "short_term_retention_policy": [],
+     "sku_name": "S1",
+     "storage_account_type": "Geo",
+     "threat_detection_policy": [],
+     "transparent_data_encryption_enabled": true,
+     "zone_redundant": false
+    }
+   },
+   "mode": "managed",
+   "name": "orders",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_mssql_database"
+  },
+  {
+   "address": "azurerm_postgresql_flexible_server.pg",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "authentication": [],
+     "backup_retention_days": 0,
+     "geo_redundant_backup_enabled": false,
+     "high_availability": [],
+     "identity": [],
+     "name": "pg-example",
+     "public_network_access_enabled": true,
+     "sku_name": "GP_Standard_D4s_v3",
+     "storage_mb": 65536
+    },
+    "after_unknown": {},
+    "before": {
+     "authentication": [],
+     "backup_retention_days": 0,
+     "geo_redundant_backup_enabled": false,
+     "high_availability": [],
+     "identity": [],
+     "name": "pg-example",
+     "public_network_access_enabled": true,
+     "sku_name": "B_Standard_B2ms",
+     "storage_mb": 65536
+    }
+   },
+   "mode": "managed",
+   "name": "pg",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_postgresql_flexible_server"
+  },
+  {
+   "address": "azurerm_redis_cache.cache",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "access_keys_authentication_enabled": true,
+     "capacity": 2,
+     "family": "C",
+     "identity": [],
+     "minimum_tls_version": "1.2",
+     "name": "redis-example",
+     "non_ssl_port_enabled": false,
+     "public_network_access_enabled": true,
+     "redis_configuration": [],
+     "sku_name": "Standard"
+    },
+    "after_unknown": {},
+    "before": {
+     "access_keys_authentication_enabled": true,
+     "capacity": 1,
+     "family": "C",
+     "identity": [],
+     "minimum_tls_version": "1.2",
+     "name": "redis-example",
+     "non_ssl_port_enabled": false,
+     "public_network_access_enabled": true,
+     "redis_configuration": [],
+     "sku_name": "Standard"
+    }
+   },
+   "mode": "managed",
+   "name": "cache",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_redis_cache"
+  },
+  {
+   "address": "azurerm_service_plan.web",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "name": "plan",
+     "sku_name": "P1v3",
+     "worker_count": 3
+    },
+    "after_unknown": {},
+    "before": {
+     "name": "plan",
+     "sku_name": "P1v3",
+     "worker_count": 1
+    }
+   },
+   "mode": "managed",
+   "name": "web",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_service_plan"
+  }
+ ],
+ "terraform_version": "1.10.5",
+ "timestamp": "2026-12-31T10:22:23Z"
+}

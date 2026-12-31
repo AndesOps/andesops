@@ -73,7 +73,7 @@ explains each step. To check the download first, see [how to verify a release](d
 | --- | --- |
 | **What deserves attention?** | Every change is high, medium or low, with the [rule](docs/rules.md) that decides it, the cause and what to check |
 | **What depends on it?** | References across modules, `count`, `for_each`, moved resources and the prior state in the plan |
-| **What does it mean in Azure?** | Lost data, open ports, public access, weaker encryption, shorter backups and deleted protections. See the [coverage](docs/azure-coverage.md) |
+| **What does it mean in Azure?** | Lost data, open ports, public access, weaker encryption, shorter backups, smaller sizes and deleted protections. See the [coverage](docs/azure-coverage.md) |
 | **Is it critical for us?** | A [policy file](docs/policy.md) says what must not fail, what is always blocked and which exceptions are accepted until a date |
 
 ### The three levels
