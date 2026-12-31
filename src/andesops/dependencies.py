@@ -415,8 +415,8 @@ def _add_state_evidence(
             nodes.append((scope, change))
             by_config[prefix + base].append((scope, change))
     direct: dict[int, set[int]] = defaultdict(set)
-    for source, target in evidence:
-        direct[source].add(target)
+    for pair in evidence:
+        direct[pair[0]].add(pair[1])
 
     def recorded(change: Change) -> tuple[str, ...]:
         return resolver.records.get(change.address, ())
