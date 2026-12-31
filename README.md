@@ -99,6 +99,18 @@ reports both seed-target pair counts and distinct affected resource counts.
 See the [impact report contract](docs/impact-analysis.md) for scope, evidence,
 budgets and interpretation. The existing destructive-change gate is unchanged.
 
+## Review attention (experimental)
+
+```bash
+andesops scan --plan tfplan.json --format text --include-addresses
+andesops scan --plan tfplan.json --fail-on high
+```
+
+Orders changes by how much review they deserve, with a rule and a reason for each.
+For example, replacing a resource that others depend on is high, and a tag-only update
+is low. `--fail-on` turns that level into a pipeline gate. Attention is a rule-based
+priority, not a probability of failure. See the [rules](docs/risk-assessment.md).
+
 ## Package distribution (alpha)
 
 Alpha versions are published as

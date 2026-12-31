@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Rule-based review attention with reasons (`--risk`), a text summary (`--format text`)
+  and an optional gate (`--fail-on`).
+
 ## 0.1.0a2 (alpha)
 - Publish prereleases from the public repository.
 - Resolve dependencies for `count`, `for_each`, nested modules, inputs and outputs.
