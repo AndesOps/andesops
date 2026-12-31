@@ -38,7 +38,9 @@ def analyze(
         ("No dependency or live infrastructure analysis."
          if plan.dependency_graph is None else "No live infrastructure analysis."),
         "No outage prediction or infrastructure safety certification.",
-        "Resource values and provider-specific attribute changes are not evaluated.",
+        ("Only a documented list of Azure settings is evaluated, never reporting their values."
+         if include_risk or policy is not None
+         else "Resource values and provider-specific attribute changes are not evaluated."),
     ]
     if plan.complete is not True:
         limitations.append("Plan completeness is unconfirmed or false.")
@@ -145,8 +147,8 @@ def analyze(
             "changes": items,
             "limitations": [
                 "Attention orders human review; it is not a probability, score or prediction.",
-                "Rules use operations, observed dependents, tag-only updates and Azure types.",
-                "Environments and attribute values, such as rule contents, are not considered.",
+                "Rules use operations, observed dependents, Azure types and some Azure settings.",
+                "Environments and other attribute values are not considered.",
                 "Recommendations are general advice; AndesOps did not check any of them.",
                 "Low attention does not mean that a change is safe.",
             ],

@@ -22,3 +22,11 @@ general rules without a warning.
 ## Non-goals
 No scores or probabilities, no policy language with expressions, no automatic approval and
 no remediation.
+
+## Update: settings that a change weakens
+
+Knowing only that a security rule changes is not enough to review it, so a second group of
+rules reads an explicit list of Azure settings. The limits of this decision still apply: the
+values are compared in memory, only a fixed sentence leaves the parser, and nothing is a
+probability. The rules report what the change makes worse, not what was already weak, which
+static scanners cover.

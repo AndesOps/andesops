@@ -47,8 +47,9 @@ def details(item: dict[str, Any]) -> list[tuple[str, str, str]]:
         lines.append(("Cause", f"{attributes} cannot be changed in place.", ""))
     elif reason in CAUSES:
         lines.append(("Cause", CAUSES[reason], ""))
-    lines += [("Check", signal["recommendation"], "")
-              for signal in item["signals"] if signal["recommendation"]]
+    # Two reasons of the same rule share their recommendation.
+    lines += [("Check", text, "") for text in dict.fromkeys(
+        signal["recommendation"] for signal in item["signals"]) if text]
     return lines
 
 

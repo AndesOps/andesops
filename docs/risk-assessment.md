@@ -26,9 +26,9 @@ instead of lowering it: unmapped resources and exhausted budgets are undetermine
 The dependents of removed resources come from the prior state in the plan; if it does not
 record the resource, they are undetermined.
 
-Environments and attribute values are not considered: AndesOps knows that a security rule
-changes, not whether the new rule is correct. Attribute values are compared in memory only
-to detect tag-only updates and are never retained or reported.
+Environments are not considered. Attribute values are compared in memory only, to detect
+tag-only updates and the settings listed below. They are never retained or reported: a report
+says that SSH opens to the internet, not from which addresses.
 
 ## Azure rules
 
@@ -48,6 +48,45 @@ AndesOps assumes that it exists and is in use. When a rule is added or deleted t
 with its target, the Azure rule does not apply.
 
 A change can match several rules. The highest attention wins and all reasons are reported.
+
+## Azure settings
+
+These rules compare a setting before and after, and report only a change that weakens it.
+Securing a resource, or leaving a weak setting as it was, reports nothing.
+
+| Rule | Attention | Condition |
+| --- | --- | --- |
+| `AO-AZURE-101` * | high | A network security rule opens SSH (22) or RDP (3389) to the internet |
+| `AO-AZURE-102` | high | Public network access is enabled; medium if its firewall denies by default, or for telemetry |
+| `AO-AZURE-103` * | high | Anonymous access is enabled; medium if a storage account only starts to allow it |
+| `AO-AZURE-104` | high | A built-in firewall stops denying by default, or allows any address |
+| `AO-AZURE-105` * | high | A database firewall rule allows any address; medium if it allows all of Azure |
+| `AO-AZURE-106` | medium | Access with keys, passwords or local accounts is enabled |
+| `AO-AZURE-107` | medium | TLS versions older than 1.2 are accepted |
+| `AO-AZURE-108` | medium | Connections without encryption are accepted |
+| `AO-AZURE-109` | high | A virtual network or subnet loses address ranges, or a network loses inline subnets |
+| `AO-AZURE-110` * | high | Owner or a role that can grant access is assigned; medium for Contributor |
+| `AO-AZURE-111` | medium | Remote debugging, password publishing or plain FTP is enabled |
+| `AO-AZURE-112` | medium | A managed identity is removed from a resource |
+
+Rules marked with * also apply to new resources. The others do not, because Azure enables
+several of these settings by default and every new resource would be reported; use a static
+scanner for that.
+
+If Terraform does not know the new value yet, or it is no longer set and its default is not
+certain, the rule reports medium attention and says that it cannot be determined. A setting
+without a value before the change is not reported, because that is common after a provider
+upgrade.
+
+"The internet" includes any range wide enough to contain public addresses: shorter than /8 in
+IPv4 or /7 in IPv6, after joining the ranges of the rule. Priorities are followed inside a
+network security group. Separate `azurerm_network_security_rule` resources are read one by
+one, so a denial in another rule is not considered.
+
+The [settings](../src/andesops/settings.py) and [types](../src/andesops/azure.py) are explicit
+lists, checked against the azurerm 5.16.0 schema. Known gaps: other ports; addresses in App
+Service restrictions, IoT DPS filters, Oracle databases and Batch node management; default
+actions of App Service deployment sites; and Azure Firewall rules.
 
 ## Output and gate
 
