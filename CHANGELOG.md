@@ -1,7 +1,6 @@
 # Changelog
 
 ## Unreleased
-- Add a GitHub Action that writes the review as a pull request comment.
 - Add a Markdown summary (`--format markdown`).
 - Add twelve Azure rules that compare settings before and after, `AO-AZURE-101` to `112`:
   management ports, public and anonymous access, firewalls, keys, TLS, HTTPS, address ranges,
