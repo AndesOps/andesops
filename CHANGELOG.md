@@ -4,6 +4,7 @@
 - Use the prior state in the plan to find what depended on removed resources and to cover
   references through `locals`. Deleting an unused resource no longer needs high attention.
 - Add Azure rules for persistent data, network controls, access and management locks.
+- Add a team policy file (`--policy`) with deny rules and exceptions that expire.
 - Explain why Terraform replaces or deletes a resource, and recommend what to check.
 - List every change by name in the text summary (risk contract 0.2).
 - Follow data sources that Terraform already read (dependency contract 0.3).

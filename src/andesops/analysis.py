@@ -5,6 +5,7 @@ from typing import Any
 
 from andesops.impact import build_impact
 from andesops.plan import Plan
+from andesops.policy import Policy, evaluate
 from andesops.risk import DESTRUCTIVE, RECOMMENDATIONS, assess
 
 MANAGEMENT = frozenset({"forget", "create-then-forget"})
@@ -12,7 +13,7 @@ MANAGEMENT = frozenset({"forget", "create-then-forget"})
 
 def analyze(
     plan: Plan, *, include_addresses: bool = False, include_impact: bool = False,
-    include_risk: bool = False,
+    include_risk: bool = False, policy: Policy | None = None,
 ) -> dict[str, Any]:
     counts = Counter(change.operation for change in plan.changes)
     findings: list[dict[str, Any]] = []
@@ -103,6 +104,7 @@ def analyze(
                 "Graph findings are advisory and do not affect the destructive-change gate.",
             ],
         }
+    include_risk = include_risk or policy is not None
     impact = build_impact(plan) if include_impact or include_risk else None
     if include_risk and impact is not None:
         risk = assess(plan, impact)
@@ -149,6 +151,24 @@ def analyze(
                 "Low attention does not mean that a change is safe.",
             ],
         }
+        if policy is not None:
+            result = evaluate(policy, plan, risk)
+
+            def matched(index: int, **extra: str) -> dict[str, Any]:
+                entry: dict[str, Any] = {"resource_index": index, **extra}
+                if include_addresses:
+                    entry["address"] = by_index[index].address
+                return entry
+
+            report["policy"] = {
+                "schema_version": "0.1",
+                "fail_on": result.fail_on,
+                "blocked": result.blocked,
+                "denied": [matched(m.resource_index, rule=m.rule) for m in result.denied],
+                "above_threshold": [matched(index) for index in result.above_threshold],
+                "accepted": [matched(m.resource_index, rule=m.rule) for m in result.accepted],
+                "inactive_exceptions": list(result.inactive_exceptions),
+            }
     if include_impact and impact is not None:
         by_index = {change.index: change for change in plan.changes}
         seeds: list[dict[str, Any]] = []

@@ -3,11 +3,12 @@
 import argparse
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 from andesops.analysis import analyze
 from andesops.plan import PlanError, load_plan
-from andesops.risk import LEVELS
+from andesops.policy import Policy, PolicyError, load_policy
 from andesops.text import render
 
 
@@ -30,21 +31,26 @@ def main(argv: list[str] | None = None) -> int:
                       help="Fail if any change needs at least this attention; implies --risk.")
     scan.add_argument("--format", choices=("json", "text"), default="json",
                       help="Output format; text implies --risk.")
+    scan.add_argument("--policy", type=Path,
+                      help="TOML file with the rules that block; implies --risk.")
     args = parser.parse_args(argv)
-    risk = args.risk or args.fail_on is not None or args.format == "text"
     try:
+        policy = load_policy(args.policy) if args.policy is not None else None
+        if args.fail_on is not None:
+            # The strictest threshold wins, so the flag never weakens the file.
+            base = policy or Policy()
+            stricter = "medium" if "medium" in (args.fail_on, base.fail_on) else "high"
+            policy = replace(base, fail_on=stricter)
+        risk = args.risk or policy is not None or args.format == "text"
         plan = load_plan(args.plan, include_dependencies=args.dependencies or args.impact or risk)
-    except PlanError as error:
+    except (PlanError, PolicyError) as error:
         print(f"AndesOps: {error}", file=sys.stderr)
         return 3
     report = analyze(plan, include_addresses=args.include_addresses, include_impact=args.impact,
-                     include_risk=risk)
+                     include_risk=risk, policy=policy)
     blocked = args.fail_on_destructive and any(
         f["rule_id"] == "AO-CHANGE-001" for f in report["findings"])
-    if args.fail_on is not None:
-        blocking = LEVELS[: LEVELS.index(args.fail_on) + 1]
-        counts = report["risk_assessment"]["counts"]
-        blocked = blocked or any(counts[level] for level in blocking)
+    blocked = blocked or (policy is not None and report["policy"]["blocked"])
     if report["analysis_status"] == "incomplete":
         code = 3
         decision = "indeterminate"
@@ -53,8 +59,7 @@ def main(argv: list[str] | None = None) -> int:
         decision = "blocked_by_policy"
     else:
         code = 0
-        decision = (
-            "policy_passed" if args.fail_on_destructive or args.fail_on else "advisory")
+        decision = "policy_passed" if args.fail_on_destructive or policy else "advisory"
     report["decision"] = decision
     print(render(report) if args.format == "text"
           else json.dumps(report, indent=2, sort_keys=True))

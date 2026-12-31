@@ -54,6 +54,7 @@ class Plan:
     errored: bool
     unsupported: bool
     dependency_graph: DependencyGraph | None = None
+    timestamp: str | None = None
 
 
 def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -167,7 +168,9 @@ def parse_plan(raw: object, *, include_dependencies: bool = False) -> Plan:
         unsupported = True
     normalized = tuple(changes)
     graph = build_graph(raw, normalized) if include_dependencies else None
-    return Plan(normalized, complete, errored, unsupported, graph)
+    timestamp = raw.get("timestamp")
+    return Plan(normalized, complete, errored, unsupported, graph,
+                timestamp if isinstance(timestamp, str) and len(timestamp) <= 40 else None)
 
 
 def load_plan(path: Path, *, include_dependencies: bool = False) -> Plan:

@@ -19,7 +19,7 @@ CAUSES = {
     "replace_by_request": "The replacement was requested with -replace.",
     "replace_by_triggers": "A replace_triggered_by rule was activated.",
     "delete_because_no_resource_config": "It is no longer in the configuration.",
-    "delete_because_no_module": "Its module is no longer in the configuration.",
+    "delete_because_no_module": "Its module, or this instance of it, is no longer configured.",
     "delete_because_wrong_repetition": "Its use of count or for_each changed.",
     "delete_because_count_index": "Its index is outside the new count.",
     "delete_because_each_key": "Its key is no longer in for_each.",
@@ -48,6 +48,17 @@ def _details(item: dict[str, Any]) -> list[str]:
     return lines
 
 
+def _policy(policy: dict[str, Any]) -> list[str]:
+    lines = [f"  - Denied by \"{item['rule']}\": {_name(item)}" for item in policy["denied"]]
+    if policy["above_threshold"]:
+        count = _count(len(policy["above_threshold"]), "change")
+        lines.append(f"  - {count} at or above the {policy['fail_on']} threshold")
+    lines += [f"  - Accepted by \"{item['rule']}\": {_name(item)}" for item in policy["accepted"]]
+    lines += [f"  - Exception \"{name}\" is not active: it expired or the plan has no date"
+              for name in policy["inactive_exceptions"]]
+    return ["", "POLICY", *lines] if lines else []
+
+
 def render(report: dict[str, Any]) -> str:
     risk = report["risk_assessment"]
     counts = risk["counts"]
@@ -68,6 +79,7 @@ def render(report: dict[str, Any]) -> str:
                 lines += _details(item)
     if hidden := len(risk["changes"]) - len(shown):
         lines += ["", f"{_count(hidden, 'more change')} not shown; use --format json to see all."]
+    lines += _policy(report["policy"]) if "policy" in report else []
     unresolved = report["dependency_graph"]["unresolved_dependent_count"]
     if unresolved:
         lines += [

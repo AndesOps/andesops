@@ -52,8 +52,9 @@ can therefore be older than the configuration, and does not say which ancestors 
 
 AndesOps uses it only where the configuration cannot answer: for resources that were
 removed, and for resources with a reference it could not follow. A recorded ancestor that
-is already reachable through other edges is not added again. Only addresses and
-`depends_on` are read, never the attribute values stored in the state.
+is already reachable through other edges is not added again. A resource
+that stopped using a removed one still appears as its dependent, because the change affects
+both; this can over-report. Only addresses and `depends_on` are read, never the attribute values stored in the state.
 
 ## Output
 

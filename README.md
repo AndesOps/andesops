@@ -35,8 +35,8 @@ separately, as they remove infrastructure ownership rather than deleting it.
 | Exit code | Meaning |
 | --- | --- |
 | 0 | Advisory analysis finished, or selected policy passed |
-| 2 | Explicit destructive-change policy blocked the plan |
-| 3 | Invalid input, unsupported operation or incomplete plan |
+| 2 | The selected policy blocked the plan |
+| 3 | Invalid plan or policy, unsupported operation or incomplete plan |
 
 Command-line syntax errors also use argparse's standard exit code 2.
 
@@ -104,12 +104,18 @@ budgets and interpretation. The existing destructive-change gate is unchanged.
 ```bash
 andesops scan --plan tfplan.json --format text --include-addresses
 andesops scan --plan tfplan.json --fail-on high
+andesops scan --plan tfplan.json --policy andesops.toml
 ```
 
 Orders changes by how much review they deserve, with a rule and a reason for each.
-For example, replacing a resource that others depend on is high, and a tag-only update
-is low. `--fail-on` turns that level into a pipeline gate. Attention is a rule-based
-priority, not a probability of failure. See the [rules](docs/risk-assessment.md).
+For example, replacing a resource that others depend on, or deleting a database, is high;
+a tag-only update is low. Azure types that hold data, control traffic or grant access have
+their own rules. The text report also says why Terraform replaces a resource and what to
+check before approving. Attention is a rule-based priority, not a probability of failure.
+See the [rules](docs/risk-assessment.md).
+
+`--fail-on` turns that level into a pipeline gate. A [policy file](docs/policy.md) adds
+rules that always block and exceptions with a reason and an expiry date.
 
 ## Package distribution (alpha)
 

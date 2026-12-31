@@ -1,5 +1,6 @@
 include CHANGELOG.md CONTRIBUTING.md SECURITY.md
 recursive-include docs *.md
+recursive-include examples *.toml
 include tests/fixtures/synthetic.plan.json
 include tests/fixtures/dependencies.plan.json
 recursive-include tests/fixtures/terraform-modules *.tf

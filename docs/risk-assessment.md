@@ -56,7 +56,7 @@ default. Resource names appear only with `--include-addresses`.
 
 `--fail-on high` or `--fail-on medium` returns exit code 2 when any change needs at
 least that attention. It implies `--risk` and can be combined with
-`--fail-on-destructive`. Incomplete plans still return exit code 3.
+`--fail-on-destructive` and with a [policy file](policy.md). Incomplete plans still return exit code 3.
 
 | Field | Meaning |
 | --- | --- |
