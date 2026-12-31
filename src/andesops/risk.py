@@ -8,6 +8,7 @@ from andesops import azure
 from andesops.dependencies import resource_type
 from andesops.impact import ImpactReport, SeedImpact
 from andesops.plan import Change, Plan
+from andesops.settings import Signal
 
 LEVELS = ("high", "medium", "low")
 DESTRUCTIVE = frozenset({"delete", "replace-delete-first", "replace-create-first"})
@@ -26,14 +27,19 @@ RECOMMENDATIONS = {
     "AO-AZURE-004": "Confirm who loses access and that no workload still needs it.",
     "AO-AZURE-005": "Confirm that the access is needed, with the smallest role and scope.",
     "AO-AZURE-006": "Confirm that the protected resources may now be deleted.",
+    "AO-AZURE-101": "Allow only the addresses that need it, or use Azure Bastion or a VPN.",
+    "AO-AZURE-102": "Confirm that it must be public; otherwise use a private endpoint.",
+    "AO-AZURE-103": "Confirm that everyone on the internet may read or use it.",
+    "AO-AZURE-104": "Confirm which networks must connect and allow only those.",
+    "AO-AZURE-105": "Allow only the addresses that need it, or use private access.",
+    "AO-AZURE-106": "Prefer Microsoft Entra ID identities, and rotate the keys if they are used.",
+    "AO-AZURE-107": "Require TLS 1.2 or later unless an old client still needs less.",
+    "AO-AZURE-108": "Require encrypted connections and update the clients that do not use them.",
+    "AO-AZURE-109": "Confirm that nothing uses those addresses, including peered networks.",
+    "AO-AZURE-110": "Use a role with only the needed actions, on the smallest scope.",
+    "AO-AZURE-111": "Turn it off again after its use, or publish with an identity.",
+    "AO-AZURE-112": "Confirm which permissions that identity has and what uses it.",
 }
-
-
-@dataclass(frozen=True, slots=True)
-class Signal:
-    attention: str
-    rule_id: str
-    reason: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -167,7 +173,8 @@ def assess(plan: Plan, impact: ImpactReport) -> RiskReport:
         found = _dependents(seeds.get(change.index), changes)
         if found is not None and incomplete_graph:
             found = _Dependents(found.direct, found.total, True, 0) if found.total else None
-        signals = [_general(change, found), *_azure(change, targets[change.index])]
+        signals = [_general(change, found), *change.weakened,
+                   *_azure(change, targets[change.index])]
         # The sort is stable: at equal attention, a specific rule explains more.
         signals.sort(key=lambda item: (
             LEVELS.index(item.attention), item.rule_id.startswith("AO-RISK")))

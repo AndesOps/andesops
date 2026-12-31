@@ -5,7 +5,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from andesops.dependencies import DependencyGraph, build_graph
+from andesops.dependencies import DependencyGraph, build_graph, resource_type
+from andesops.settings import Signal, weakened
 
 TAG_ATTRIBUTES = frozenset({"tags", "tags_all"})
 ACTION_REASONS = frozenset({
@@ -29,6 +30,11 @@ ACTIONS = {
 }
 
 
+# The resource exists afterwards, so its new settings matter.
+KEPT = frozenset({"create", "update", "replace-delete-first", "replace-create-first",
+                  "create-then-forget"})
+
+
 class PlanError(Exception):
     """An invalid or unsupported plan; messages must not contain input values."""
 
@@ -45,6 +51,8 @@ class Change:
     tags_only: bool = False
     action_reason: str | None = None
     replacement_attributes: tuple[str, ...] = ()
+    # Settings that the change weakens, as fixed sentences without values.
+    weakened: tuple[Signal, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,6 +169,8 @@ def parse_plan(raw: object, *, include_dependencies: bool = False) -> Plan:
                 "deposed" in entry, operation == "update" and _tags_only(change),
                 reason if isinstance(reason, str) and reason in ACTION_REASONS else None,
                 _replacement_attributes(change.get("replace_paths")),
+                weakened(resource_type(address), change)
+                if mode == "managed" and operation in KEPT else (),
             )
         )
     # Deferred work may not appear in the planned changes. Never pass a strict gate.
