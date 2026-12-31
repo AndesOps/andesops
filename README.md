@@ -43,8 +43,8 @@ Opening SSH to the internet is even easier to miss: Terraform only says `1 to ch
 
 ## Try it
 
-You need Python 3.12 or later. The second command downloads an example plan, so you do not
-need Terraform or a cloud account.
+You need Python 3.12 or later. These commands use an example plan, so you do not need Terraform
+or a cloud account.
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
@@ -80,9 +80,9 @@ explains each step. To check the download first, see [how to verify a release](d
 
 | Level | Meaning | Examples |
 | --- | --- | --- |
-| 🔴 **High** | Stop and check before approving | Replace something in use, delete a database, open SSH to the internet |
-| 🟠 **Medium** | Review it | Update a firewall rule, keep backups for less time |
-| 🟢 **Low** | Usually expected | A new resource, a change of tags |
+| 🔴\&nbsp;**High** | Stop and check before approving | Replace something in use, delete a database, open SSH to the internet |
+| 🟠\&nbsp;**Medium** | Review it | Update a firewall rule, keep backups for less time |
+| 🟢\&nbsp;**Low** | Usually expected | A new resource, a change of tags |
 
 A level is a priority given by published rules. It is not a probability or a prediction.
 
