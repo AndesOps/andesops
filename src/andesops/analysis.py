@@ -96,7 +96,7 @@ def analyze(
             "budget_exhausted": graph.budget_exhausted,
             "limitations": [
                 "Plan evidence only; no runtime dependency or outage assertion.",
-                "Moved, deposed and ambiguous resources are excluded.",
+                "Deposed and ambiguous resources are excluded.",
                 "Undeclared resources are included only if the prior state records them.",
                 "References through locals are covered only for resources in the prior state.",
                 "Dynamic blocks, lifecycle rules and provisioners are not covered.",

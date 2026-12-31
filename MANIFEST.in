@@ -3,6 +3,7 @@ recursive-include docs *.md
 recursive-include examples *.toml
 include tests/fixtures/synthetic.plan.json
 include tests/fixtures/dependencies.plan.json
+include tests/fixtures/moved.plan.json
 recursive-include tests/fixtures/terraform-modules *.tf
 include tests/fixtures/terraform-modules/change.plan.json
 include tests/fixtures/azurerm/*.plan.json

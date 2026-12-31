@@ -74,6 +74,7 @@ def verify_archives(wheel, source, version):
         )), "Source archive missing required files")
         allowed = {"tests/fixtures/synthetic.plan.json", "tests/fixtures/dependencies.plan.json",
                    "tests/fixtures/terraform-modules/change.plan.json",
+                   "tests/fixtures/moved.plan.json",
                    *(f"tests/fixtures/azurerm/{name}.plan.json"
                      for name in ("rename", "remove-nsg", "tag", "weaken", "secure",
                                   "reduce", "restore"))}

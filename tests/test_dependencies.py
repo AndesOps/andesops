@@ -131,13 +131,13 @@ class DependencyTests(unittest.TestCase):
         self.assertEqual(result["unmapped_resource_count"], 1)
         self.assertFalse(any(target == 1 for _, target in pairs(result)))
 
-    def test_moved_and_deposed_are_excluded(self):
+    def test_deposed_are_excluded_and_moved_are_kept(self):
         data = fixture()
         data["resource_changes"][0]["previous_address"] = "azurerm_resource_group.old"
         data["resource_changes"][1]["deposed"] = "example"
         result = graph(data)
-        self.assertEqual(result["unmapped_resource_count"], 2)
-        self.assertEqual(pairs(result), {(4, 3)})
+        self.assertEqual(result["unmapped_resource_count"], 1)
+        self.assertEqual(pairs(result), {(3, 1), (4, 1), (4, 3)})
 
     def test_mismatched_declaration_identity_excluded(self):
         data = fixture()

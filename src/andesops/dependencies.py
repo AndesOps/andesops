@@ -106,6 +106,14 @@ def _split_address(address: str) -> tuple[Scope, str, str] | None:
     return tuple(scope), resource[1], resource[2] or ""
 
 
+def _config_address(address: str) -> str:
+    """The address without instance keys, as dependencies are recorded in the state."""
+    parts = _split_address(address)
+    if parts is None:
+        return ""
+    return "".join(f"module.{name}." for name, _ in parts[0]) + parts[1]
+
+
 def resource_type(address: str) -> str:
     """Return the type in a managed resource address, or an empty string."""
     parts = _split_address(address)
@@ -212,7 +220,6 @@ class _Resolver:
         for change in changes:
             if (
                 counts[change.address] == 1
-                and not change.moved
                 and not change.deposed
                 and change.mode in ("managed", "data")
                 and change.operation != "unsupported"
@@ -418,8 +425,23 @@ def _add_state_evidence(
     for pair in evidence:
         direct[pair[0]].add(pair[1])
 
-    def recorded(change: Change) -> tuple[str, ...]:
-        return resolver.records.get(change.address, ())
+    # A move renames the resource but not the records of its dependents. If something else
+    # now uses the old address, both are kept: an extra dependent is safer than a lost one.
+    renamed: dict[str, set[str]] = defaultdict(set)
+    for _, change in nodes:
+        if change.previous_address is not None:
+            renamed[_config_address(change.previous_address)].add(_config_address(change.address))
+    cache: dict[int, frozenset[str]] = {}
+
+    def recorded(change: Change) -> frozenset[str]:
+        """Recorded ancestors that are still in the plan, by their current address."""
+        if change.index not in cache:
+            found = resolver.records.get(change.address, ())
+            resolver._spend(len(found))
+            cache[change.index] = frozenset(
+                current for address in found for current in (address, *renamed.get(address, ()))
+                if current in by_config)
+        return cache[change.index]
 
     # Dependencies come before their dependents, because each record lists all ancestors.
     nodes.sort(key=lambda node: (len(recorded(node[1])), node[1].index))
@@ -432,7 +454,7 @@ def _add_state_evidence(
         everything = source in incomplete or source in resolver.removed
         candidates = {
             target.index: target
-            for address in recorded(change)
+            for address in sorted(recorded(change))
             for other, target in by_config.get(address, ())
             if target.index != source and _shared_instance(scope, other)
             and (everything or target.index in resolver.removed)
