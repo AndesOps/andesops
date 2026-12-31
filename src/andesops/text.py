@@ -11,7 +11,7 @@ LABELS = {
     "replace-create-first": "replace (create first)",
 }
 DECISIONS = {
-    "advisory": "ADVISORY (no policy selected)",
+    "advisory": "ADVISORY (nothing selected to block)",
     "policy_passed": "PASSED the selected policy; this does not certify a safe deployment",
     "blocked_by_policy": "BLOCKED by the selected policy",
     "indeterminate": "INDETERMINATE: the plan is incomplete or unsupported",
@@ -73,6 +73,8 @@ def _policy(policy: dict[str, Any]) -> list[str]:
     lines += [f"  - Accepted by \"{item['rule']}\": {name_of(item)}" for item in policy["accepted"]]
     lines += [f"  - Exception \"{name}\" is not active: it expired or the plan has no date"
               for name in policy["inactive_exceptions"]]
+    lines += [f"  - Critical rule \"{name}\" matches no resource in this plan"
+              for name in policy["unmatched_critical"]]
     return ["", "POLICY", *lines] if lines else []
 
 

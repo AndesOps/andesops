@@ -32,7 +32,7 @@ def main(argv: list[str] | None = None) -> int:
     scan.add_argument("--format", choices=("json", "text", "markdown"), default="json",
                       help="Output format; text and markdown imply --risk.")
     scan.add_argument("--policy", type=Path,
-                      help="TOML file with the rules that block; implies --risk.")
+                      help="TOML file with what is critical and what blocks; implies --risk.")
     args = parser.parse_args(argv)
     try:
         policy = load_policy(args.policy) if args.policy is not None else None
@@ -59,7 +59,8 @@ def main(argv: list[str] | None = None) -> int:
         decision = "blocked_by_policy"
     else:
         code = 0
-        decision = "policy_passed" if args.fail_on_destructive or policy else "advisory"
+        decision = "policy_passed" if args.fail_on_destructive or (
+            policy is not None and policy.blocks) else "advisory"
     report["decision"] = decision
     if args.format == "json":
         print(json.dumps(report, indent=2, sort_keys=True))

@@ -7,6 +7,8 @@
   broad roles, remote debugging and managed identities.
 - Add five Azure rules, `AO-AZURE-113` to `117`: encryption, retention, redundancy, monitoring
   and protections.
+- Mark critical resources in the policy with `[[critical]]` (`AO-RISK-009`). Deny rules also
+  match the address before a move.
 - Follow the dependents of moved resources, which were reported as undetermined.
 - Review the 1115 types of azurerm 5.16.0 and recognize the role of 476, up from 105.
 - Report deleted backups, replicas, protections and alerts (`AO-AZURE-118`), and deleted or

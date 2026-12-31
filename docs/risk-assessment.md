@@ -19,6 +19,7 @@ These apply to any provider.
 | `AO-RISK-006` | low | Updated, with no observed dependents |
 | `AO-RISK-007` | low | Updated, and only `tags` or `tags_all` differ |
 | `AO-RISK-008` | low | New resource |
+| `AO-RISK-009` | medium or high | Affects a resource that the [policy](policy.md#critical-resources) marks as critical |
 
 Dependents come from the [impact analysis](impact-analysis.md). Only managed resources
 that are not deleted by the same plan are counted. Missing evidence raises attention
@@ -26,7 +27,7 @@ instead of lowering it: unmapped resources and exhausted budgets are undetermine
 The dependents of removed resources come from the prior state in the plan; if it does not
 record the resource, they are undetermined.
 
-Environments are not considered. Attribute values are compared in memory only, to detect
+Environments are considered only if the policy marks them as critical. Attribute values are compared in memory only, to detect
 tag-only updates and the settings listed below. They are never retained or reported: a report
 says that SSH opens to the internet, not from which addresses.
 

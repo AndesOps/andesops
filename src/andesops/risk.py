@@ -1,7 +1,7 @@
 """Deterministic review priority from plan evidence, never an outage probability."""
 
 from collections import Counter, defaultdict
-from collections.abc import Iterator
+from collections.abc import Iterator, Set
 from dataclasses import dataclass
 
 from andesops import azure
@@ -21,6 +21,7 @@ RECOMMENDATIONS = {
     "AO-RISK-003": "Confirm that nothing outside this configuration uses it.",
     "AO-RISK-004": "Decide who manages it from now on; it will keep running.",
     "AO-RISK-005": "Check whether the change interrupts the resources that depend on it.",
+    "AO-RISK-009": "Agree the change with its owner, and prepare how to go back.",
     "AO-AZURE-001": "Verify a recent backup and that it can be restored before applying.",
     "AO-AZURE-002": "Confirm what will filter, route or resolve this traffic afterwards.",
     "AO-AZURE-003": "Compare the rules before and after, and test the affected connections.",
@@ -175,7 +176,34 @@ def _azure(change: Change, targets: list[Change]) -> Iterator[Signal]:
         yield Signal("high", "AO-AZURE-006", f"Protects against deletion and will be {action}.")
 
 
-def assess(plan: Plan, impact: ImpactReport) -> RiskReport:
+def _critical(
+    change: Change, seed: SeedImpact | None, signals: list[Signal], critical: Set[int],
+    changes: dict[int, Change],
+) -> Iterator[Signal]:
+    """Raise the attention of what the team marked, and of what it depends on.
+
+    A new resource and a change of tags stay as they are. A plain update of a critical
+    resource is medium; anything that another rule already found to be medium is high.
+    """
+    if change.operation in ("create", "create-then-forget") or change.tags_only:
+        return
+    attention = min((item.attention for item in signals), key=LEVELS.index)
+    if change.index in critical:
+        plain = all(item.rule_id == "AO-RISK-005" for item in signals if item.attention != "low")
+        yield Signal("medium" if plain else "high", "AO-RISK-009",
+                     "Changes a resource that the policy marks as critical.")
+    count = sum(item.resource_index in critical
+                and changes[item.resource_index].operation != "delete"
+                for item in (seed.affected if seed is not None else ()))
+    if count and attention != "low":
+        yield Signal(attention, "AO-RISK-009",
+                     f"{count} resource{' that is' if count == 1 else 's that are'} marked as "
+                     f"critical depend{'s' if count == 1 else ''} on it.")
+
+
+def assess(
+    plan: Plan, impact: ImpactReport, critical: Set[int] = frozenset(),
+) -> RiskReport:
     """Assess every managed change, including those beyond the impact budgets."""
     changes = {change.index: change for change in plan.changes}
     seeds = {seed.resource_index: seed for seed in impact.seeds}
@@ -202,6 +230,7 @@ def assess(plan: Plan, impact: ImpactReport) -> RiskReport:
             found = _Dependents(found.direct, found.total, True, 0) if found.total else None
         signals = [_general(change, found), *change.weakened,
                    *_azure(change, targets[change.index])]
+        signals += list(_critical(change, seeds.get(change.index), signals, critical, changes))
         # The sort is stable: at equal attention, a specific rule explains more.
         signals.sort(key=lambda item: (
             LEVELS.index(item.attention), item.rule_id.startswith("AO-RISK")))

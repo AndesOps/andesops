@@ -7,6 +7,7 @@
 | --- | --- |
 | `version` | Required, always `1` |
 | `fail_on` | Block changes at or above this [attention](risk-assessment.md): `high` or `medium` |
+| `[[critical]]` | Resources that must not fail; their changes need more attention |
 | `[[deny]]` | Always block matching changes, whatever their attention |
 | `[[accept]]` | Let matching changes pass `fail_on` until a date |
 
@@ -21,6 +22,27 @@ Every rule needs a `name`. All the conditions in a rule must match:
 `*` matches any text, including dots and brackets; every other character is literal. A deny
 rule needs at least one condition.
 
+## Critical resources
+
+A plan does not say which resources are important, so the team declares it with
+`[[critical]]` rules, which use `types` and `addresses`. Rule `AO-RISK-009` then applies:
+
+| Change | Attention |
+| --- | --- |
+| Update of a critical resource | medium |
+| Any other change of a critical resource that was medium | high |
+| Change of something that a critical resource depends on | unchanged, with the reason |
+| New resource, or only tags | unchanged |
+
+A policy with only critical rules blocks nothing: add `fail_on` or a deny rule, or use
+`--fail-on`. A critical rule that matches no resource is reported, because its pattern may
+be wrong; this is normal if the plan belongs to another environment.
+
+Critical and deny rules also match the address that a resource had before a `moved` block.
+Exceptions match only the current one.
+
+## Exceptions
+
 An exception also needs `operations`, `addresses`, a `reason` and an `expires` date, so that
 it stays narrow and temporary. It is valid through that date in UTC, compared with the time
 recorded in the plan. The same plan and policy therefore always give the same result.
@@ -28,7 +50,7 @@ Without a plan time (Terraform before 1.5), exceptions do not apply.
 
 An exception never overrides a deny rule, `--fail-on-destructive` or an incomplete plan. If
 the file and `--fail-on` differ, the strictest threshold is used. An invalid policy, or one
-that blocks nothing, returns exit code 3.
+without any effect, returns exit code 3.
 
 ## Output
 
@@ -39,6 +61,8 @@ that blocks nothing, returns exit code 3.
 | `above_threshold` | Changes that reach `fail_on` without an active exception |
 | `accepted` | Changes that reach `fail_on` and the exception that covers them |
 | `inactive_exceptions` | Exceptions that expired, or that a plan without a time cannot use |
+| `critical` | Changes of critical resources and the rule that marks them |
+| `unmatched_critical` | Critical rules that match no resource in the plan |
 
 Rule names appear in the report. Reasons stay in the file.
 

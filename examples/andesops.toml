@@ -4,6 +4,11 @@ version = 1
 # Block when any change needs at least this attention: "high" or "medium".
 fail_on = "high"
 
+# What must not fail. Changes to it, and to what it depends on, need more attention.
+[[critical]]
+name = "Production"
+addresses = ["module.production.*"]
+
 # Always block these, whatever their attention. All conditions in a rule must match.
 [[deny]]
 name = "Production databases are never deleted by a pipeline"

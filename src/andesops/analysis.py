@@ -5,7 +5,7 @@ from typing import Any
 
 from andesops.impact import build_impact
 from andesops.plan import Plan
-from andesops.policy import Policy, evaluate
+from andesops.policy import Policy, critical_resources, evaluate, unmatched_critical
 from andesops.risk import DESTRUCTIVE, RECOMMENDATIONS, assess
 
 MANAGEMENT = frozenset({"forget", "create-then-forget"})
@@ -109,7 +109,8 @@ def analyze(
     include_risk = include_risk or policy is not None
     impact = build_impact(plan) if include_impact or include_risk else None
     if include_risk and impact is not None:
-        risk = assess(plan, impact)
+        critical = critical_resources(policy, plan) if policy is not None else {}
+        risk = assess(plan, impact, critical.keys())
         by_index = {change.index: change for change in plan.changes}
         items: list[dict[str, Any]] = []
         for assessment in risk.assessments:
@@ -148,7 +149,7 @@ def analyze(
             "limitations": [
                 "Attention orders human review; it is not a probability, score or prediction.",
                 "Rules use operations, observed dependents, Azure types and some Azure settings.",
-                "Environments and other attribute values are not considered.",
+                "Environments count only if a policy marks them; other values are not considered.",
                 "Recommendations are general advice; AndesOps did not check any of them.",
                 "Low attention does not mean that a change is safe.",
             ],
@@ -170,6 +171,9 @@ def analyze(
                 "above_threshold": [matched(index) for index in result.above_threshold],
                 "accepted": [matched(m.resource_index, rule=m.rule) for m in result.accepted],
                 "inactive_exceptions": list(result.inactive_exceptions),
+                "critical": [matched(item.resource_index, rule=critical[item.resource_index])
+                             for item in risk.assessments if item.resource_index in critical],
+                "unmatched_critical": list(unmatched_critical(policy, plan)),
             }
     if include_impact and impact is not None:
         by_index = {change.index: change for change in plan.changes}
