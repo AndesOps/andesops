@@ -76,7 +76,7 @@ CASES: dict[str, tuple[dict | None, dict | None, set[str] | None]] = {
         {"AO-AZURE-102", "AO-AZURE-107"}),
     # The provider ignores a property that is only no longer written, unless another one changes.
     "azapi_resource.unset": (account(minimumTlsVersion="TLS1_2"), account(), None),
-    "azapi_resource.unset_and_changed": (
+    "azapi_resource.unsetchanged": (
         account(minimumTlsVersion="TLS1_2", allowSharedKeyAccess=True),
         account(allowSharedKeyAccess=False), {"AO-AZURE-107"}),
     "azapi_resource.same": (

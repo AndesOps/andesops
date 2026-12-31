@@ -116,8 +116,10 @@ In azapi, the network security group and the route table of a subnet are part of
 It knows 443 types of the Azure API, and 468 of the 497 settings that the rules compare in them.
 A type that is not known uses the general rules.
 
-Known gaps: `sensitive_body` never appears in a plan; what happens with a property that is no
-longer sent depends on the service, so it is reported as unclear; the rules inside
+The provider makes no change when a property is only no longer written. If another property
+changes at the same time, the effect depends on the service, and it is reported as unclear.
+
+Known gaps: `sensitive_body` never appears in a plan; the rules inside
 `Microsoft.Network/azureFirewalls` are not read; and settings that did not come from the request,
 such as the ones changed by hand, are not in the plan.
 

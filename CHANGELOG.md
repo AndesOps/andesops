@@ -6,6 +6,7 @@
 - Read resources of `azapi` as their azurerm equivalent: 443 types of the Azure API and most of
   their settings. Add `AO-AZURE-122` for changes and actions on something that already exists.
 - Check every type and attribute of the rules against the real schema of the providers in CI.
+- Review real plans of azapi and azuread in CI, without an account.
 
 ## 0.1.0a6 (alpha)
 - Read plans made by OpenTofu with `--opentofu`, because it does not record whether a plan is
