@@ -8,6 +8,12 @@ from pathlib import Path
 from andesops.dependencies import DependencyGraph, build_graph
 
 TAG_ATTRIBUTES = frozenset({"tags", "tags_all"})
+ACTION_REASONS = frozenset({
+    "replace_because_cannot_update", "replace_because_tainted", "replace_by_request",
+    "replace_by_triggers", "delete_because_no_resource_config",
+    "delete_because_wrong_repetition", "delete_because_count_index",
+    "delete_because_each_key", "delete_because_no_module", "delete_because_no_move_target",
+})
 MAX_PLAN_BYTES = 32 * 1024 * 1024
 
 ACTIONS = {
@@ -37,6 +43,8 @@ class Change:
     mode: str
     deposed: bool = False
     tags_only: bool = False
+    action_reason: str | None = None
+    replacement_attributes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +77,17 @@ def _has_unknown(value: object) -> bool:
     if isinstance(value, list):
         return any(_has_unknown(v) for v in value)
     raise PlanError("Invalid unknown-value mask.")
+
+
+def _replacement_attributes(paths: object) -> tuple[str, ...]:
+    """Keep only root attribute names; deeper steps can be keys or values from the plan."""
+    if not isinstance(paths, list):
+        return ()
+    return tuple(sorted({
+        path[0] for path in paths
+        if isinstance(path, list) and path and isinstance(path[0], str)
+        and re.fullmatch(r"[a-z][a-z0-9_]{0,99}", path[0])
+    }))
 
 
 def _tags_only(change: dict[str, object]) -> bool:
@@ -133,11 +152,14 @@ def parse_plan(raw: object, *, include_dependencies: bool = False) -> Plan:
             unsupported = True
         if "previous_address" in entry and not _valid_address(entry["previous_address"]):
             raise PlanError("Invalid previous resource address.")
+        reason = entry.get("action_reason")
         unknown = _has_unknown(change["after_unknown"]) if "after_unknown" in change else False
         changes.append(
             Change(
                 index, address, operation, unknown, "previous_address" in entry, mode,
                 "deposed" in entry, operation == "update" and _tags_only(change),
+                reason if isinstance(reason, str) and reason in ACTION_REASONS else None,
+                _replacement_attributes(change.get("replace_paths")),
             )
         )
     # Deferred work may not appear in the planned changes. Never pass a strict gate.

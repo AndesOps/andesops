@@ -5,7 +5,7 @@ from typing import Any
 
 from andesops.impact import build_impact
 from andesops.plan import Plan
-from andesops.risk import DESTRUCTIVE, assess
+from andesops.risk import DESTRUCTIVE, RECOMMENDATIONS, assess
 
 MANAGEMENT = frozenset({"forget", "create-then-forget"})
 
@@ -113,8 +113,21 @@ def analyze(
                 "resource_index": assessment.resource_index,
                 "operation": assessment.operation,
                 "attention": assessment.attention,
-                "rule_id": assessment.rule_id,
-                "reason": assessment.reason,
+                # The first signal, which decides the attention.
+                "rule_id": assessment.signals[0].rule_id,
+                "reason": assessment.signals[0].reason,
+                "signals": [
+                    {
+                        "attention": signal.attention,
+                        "rule_id": signal.rule_id,
+                        "reason": signal.reason,
+                        "recommendation": RECOMMENDATIONS.get(signal.rule_id),
+                    }
+                    for signal in assessment.signals
+                ],
+                "action_reason": by_index[assessment.resource_index].action_reason,
+                "replacement_attributes": list(
+                    by_index[assessment.resource_index].replacement_attributes),
                 "direct_dependents": assessment.direct_dependents,
                 "total_dependents": assessment.total_dependents,
                 "dependents_are_lower_bound": assessment.lower_bound,
@@ -123,15 +136,16 @@ def analyze(
                 item_entry["address"] = by_index[assessment.resource_index].address
             items.append(item_entry)
         report["risk_assessment"] = {
-            "schema_version": "0.1",
+            "schema_version": "0.2",
             "overall_attention": risk.overall,
             "plan_incomplete": incomplete,
             "counts": risk.counts,
             "changes": items,
             "limitations": [
                 "Attention orders human review; it is not a probability, score or prediction.",
-                "Only operations, observed dependents and tag-only updates are considered.",
-                "Resource types, environments and other attribute values are not considered.",
+                "Rules use operations, observed dependents, tag-only updates and Azure types.",
+                "Environments and attribute values, such as rule contents, are not considered.",
+                "Recommendations are general advice; AndesOps did not check any of them.",
                 "Low attention does not mean that a change is safe.",
             ],
         }

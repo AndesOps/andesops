@@ -1,26 +1,55 @@
 """Deterministic review priority from plan evidence, never an outage probability."""
 
-from collections import Counter
+from collections import Counter, defaultdict
+from collections.abc import Iterator
 from dataclasses import dataclass
 
+from andesops import azure
+from andesops.dependencies import resource_type
 from andesops.impact import ImpactReport, SeedImpact
 from andesops.plan import Change, Plan
 
 LEVELS = ("high", "medium", "low")
 DESTRUCTIVE = frozenset({"delete", "replace-delete-first", "replace-create-first"})
+FORGET = frozenset({"forget", "create-then-forget"})
+
+# What a person should check before approving. None of it was checked by AndesOps.
+RECOMMENDATIONS = {
+    "AO-RISK-001": "Review the resources that depend on it and plan for their interruption.",
+    "AO-RISK-002": "Find out what uses it before applying; the plan does not say.",
+    "AO-RISK-003": "Confirm that nothing outside this configuration uses it.",
+    "AO-RISK-004": "Decide who manages it from now on; it will keep running.",
+    "AO-RISK-005": "Check whether the change interrupts the resources that depend on it.",
+    "AO-AZURE-001": "Verify a recent backup and that it can be restored before applying.",
+    "AO-AZURE-002": "Confirm what will filter, route or resolve this traffic afterwards.",
+    "AO-AZURE-003": "Compare the rules before and after, and test the affected connections.",
+    "AO-AZURE-004": "Confirm who loses access and that no workload still needs it.",
+    "AO-AZURE-005": "Confirm that the access is needed, with the smallest role and scope.",
+    "AO-AZURE-006": "Confirm that the protected resources may now be deleted.",
+}
+
+
+@dataclass(frozen=True, slots=True)
+class Signal:
+    attention: str
+    rule_id: str
+    reason: str
 
 
 @dataclass(frozen=True, slots=True)
 class Assessment:
     resource_index: int
     operation: str
-    attention: str
-    rule_id: str
-    reason: str
+    # Never empty; the first signal has the highest attention.
+    signals: tuple[Signal, ...]
     # None when the evidence cannot establish the dependents.
     direct_dependents: int | None
     total_dependents: int | None
     lower_bound: bool
+
+    @property
+    def attention(self) -> str:
+        return self.signals[0].attention
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,74 +59,125 @@ class RiskReport:
     assessments: tuple[Assessment, ...]
 
 
-def _dependents(
-    seed: SeedImpact | None, changes: dict[int, Change],
-) -> tuple[int, int, bool] | None:
+@dataclass(frozen=True, slots=True)
+class _Dependents:
+    direct: int
+    total: int
+    truncated: bool
+    # Dependents that the same plan deletes; they are not counted above.
+    deleted: int
+
+
+def _dependents(seed: SeedImpact | None, changes: dict[int, Change]) -> _Dependents | None:
     """Count managed dependents that will still exist, or None if undetermined."""
     if seed is None or not seed.mapped:
         return None
+    managed = [item for item in seed.affected if changes[item.resource_index].mode == "managed"]
     remaining = [
-        item for item in seed.affected
-        if changes[item.resource_index].mode == "managed"
-        and changes[item.resource_index].operation != "delete"
-    ]
+        item for item in managed if changes[item.resource_index].operation != "delete"]
     truncated = seed.budget_limited or seed.depth_limited
     if not remaining and truncated:
         return None
-    return sum(item.distance == 1 for item in remaining), len(remaining), truncated
+    return _Dependents(
+        sum(item.distance == 1 for item in remaining), len(remaining), truncated,
+        len(managed) - len(remaining))
 
 
-def _plural(count: int, truncated: bool) -> str:
-    prefix = "at least " if truncated else ""
-    verb = "depends" if count == 1 else "depend"
-    return f"{prefix}{count} resource{'' if count == 1 else 's'} {verb} on it"
-
-
-def _classify(
-    change: Change, dependents: tuple[int, int, bool] | None,
-) -> tuple[str, str, str]:
-    known = _plural(dependents[1], dependents[2]) if dependents and dependents[1] else None
+def _general(change: Change, dependents: _Dependents | None) -> Signal:
+    """Rules for any provider: what happens and who depends on it."""
+    known = None
+    if dependents and dependents.total:
+        count = dependents.total
+        known = (f"{'at least ' if dependents.truncated else ''}{count} "
+                 f"resource{'' if count == 1 else 's'} depend{'s' if count == 1 else ''} on it")
     if change.operation in DESTRUCTIVE:
         action = "deleted" if change.operation == "delete" else "replaced"
         if known:
-            return "high", "AO-RISK-001", f"Will be {action} and {known}."
+            return Signal("high", "AO-RISK-001", f"Will be {action} and {known}.")
         if dependents is None:
-            return "high", "AO-RISK-002", (
-                f"Will be {action} and its dependents cannot be determined.")
-        return "medium", "AO-RISK-003", f"Will be {action}; no dependents were observed."
-    if change.operation in ("forget", "create-then-forget"):
-        return "medium", "AO-RISK-004", "Will leave Terraform management without being deleted."
+            return Signal("high", "AO-RISK-002",
+                          f"Will be {action} and its dependents cannot be determined.")
+        none = ("everything that depends on it is also deleted" if dependents.deleted
+                else "no dependents were observed")
+        return Signal("medium", "AO-RISK-003", f"Will be {action}; {none}.")
+    if change.operation in FORGET:
+        return Signal("medium", "AO-RISK-004",
+                      "Will leave Terraform management without being deleted.")
     if change.operation == "create":
-        return "low", "AO-RISK-008", "New resource."
+        return Signal("low", "AO-RISK-008", "New resource.")
     if change.tags_only:
-        return "low", "AO-RISK-007", "Only tags change."
+        return Signal("low", "AO-RISK-007", "Only tags change.")
     if known:
-        return "medium", "AO-RISK-005", f"Will be updated and {known}."
+        return Signal("medium", "AO-RISK-005", f"Will be updated and {known}.")
     if dependents is None:
-        return "medium", "AO-RISK-005", (
-            "Will be updated and its dependents cannot be determined.")
-    return "low", "AO-RISK-006", "Will be updated; no dependents were observed."
+        return Signal("medium", "AO-RISK-005",
+                      "Will be updated and its dependents cannot be determined.")
+    return Signal("low", "AO-RISK-006", "Will be updated; no dependents were observed.")
+
+
+def _azure(change: Change, targets: list[Change]) -> Iterator[Signal]:
+    """Rules for known Azure types; targets are the resources that this one acts on."""
+    kind = resource_type(change.address)
+    if not kind.startswith("azurerm_") or change.tags_only:
+        return
+    destructive = change.operation in DESTRUCTIVE
+    action = "deleted" if change.operation == "delete" else "replaced"
+    # Removing a rule together with its target, or adding both, changes nothing else.
+    # Without an observed target, assume that it already exists and remains.
+    target_deleted = bool(targets) and all(item.operation == "delete" for item in targets)
+    target_new = bool(targets) and all(item.operation == "create" for item in targets)
+
+    if kind in azure.PERSISTENT_DATA and destructive:
+        yield Signal("high", "AO-AZURE-001", f"Can hold persistent data and will be {action}.")
+    if kind in azure.TRAFFIC_CONTROL:
+        if change.operation == "delete" and not target_deleted:
+            yield Signal("high", "AO-AZURE-002",
+                         "Controls network traffic or name resolution and will be deleted.")
+        elif change.operation == "create" and not target_new:
+            yield Signal("medium", "AO-AZURE-003",
+                         "Adds a network or name resolution rule to something that may be in use.")
+    if kind in azure.TRAFFIC_SETTINGS and change.operation == "update":
+        yield Signal("medium", "AO-AZURE-003",
+                     "Holds network or name resolution rules and will be updated.")
+    if kind in azure.ACCESS:
+        if destructive and not target_deleted:
+            yield Signal("medium", "AO-AZURE-004", f"Grants access and will be {action}.")
+        elif change.operation == "update" or (change.operation == "create" and not target_new):
+            yield Signal("medium", "AO-AZURE-005", "Grants or changes access.")
+    if kind == azure.DELETION_LOCK and destructive and not target_deleted:
+        yield Signal("high", "AO-AZURE-006", f"Protects against deletion and will be {action}.")
 
 
 def assess(plan: Plan, impact: ImpactReport) -> RiskReport:
     """Assess every managed change, including those beyond the impact budgets."""
     changes = {change.index: change for change in plan.changes}
     seeds = {seed.resource_index: seed for seed in impact.seeds}
+    graph = plan.dependency_graph
     # A truncated graph can hide dependents of any resource.
-    incomplete_graph = plan.dependency_graph is None or plan.dependency_graph.budget_exhausted
+    incomplete_graph = graph is None or graph.budget_exhausted
+    targets: dict[int, list[Change]] = defaultdict(list)
+    for edge in graph.edges if graph is not None and not incomplete_graph else ():
+        target = changes[edge.dependency_index]
+        if target.mode == "managed" and resource_type(target.address) != azure.RESOURCE_GROUP:
+            targets[edge.dependent_index].append(target)
     assessments = []
     for change in plan.changes:
         if change.mode != "managed" or change.operation in ("no-op", "read", "unsupported"):
             continue
-        dependents = _dependents(seeds.get(change.index), changes)
-        if dependents is not None and incomplete_graph:
-            dependents = (dependents[0], dependents[1], True) if dependents[1] else None
-        attention, rule, reason = _classify(change, dependents)
+        found = _dependents(seeds.get(change.index), changes)
+        if found is not None and incomplete_graph:
+            found = _Dependents(found.direct, found.total, True, 0) if found.total else None
+        signals = [_general(change, found), *_azure(change, targets[change.index])]
+        # The sort is stable: at equal attention, a specific rule explains more.
+        signals.sort(key=lambda item: (
+            LEVELS.index(item.attention), item.rule_id.startswith("AO-RISK")))
+        if len(signals) > 1:
+            signals = [item for item in signals if item.attention != "low"]
         assessments.append(Assessment(
-            change.index, change.operation, attention, rule, reason,
-            dependents[0] if dependents else None,
-            dependents[1] if dependents else None,
-            dependents[2] if dependents else False,
+            change.index, change.operation, tuple(signals),
+            found.direct if found else None,
+            found.total if found else None,
+            found.truncated if found else False,
         ))
     assessments.sort(key=lambda item: (
         LEVELS.index(item.attention), -(item.total_dependents or 0), item.resource_index))

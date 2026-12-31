@@ -106,6 +106,12 @@ def _split_address(address: str) -> tuple[Scope, str, str] | None:
     return tuple(scope), resource[1], resource[2] or ""
 
 
+def resource_type(address: str) -> str:
+    """Return the type in a managed resource address, or an empty string."""
+    parts = _split_address(address)
+    return "" if parts is None or parts[1].startswith("data.") else parts[1].split(".")[0]
+
+
 def _reference_chains(group: list[str]) -> Iterator[list[str]]:
     """Group each traversal with the shorter steps Terraform emits right after it."""
     chain: list[str] = []

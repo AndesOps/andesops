@@ -37,7 +37,7 @@ def risk(data):
 
 
 def rules(data):
-    return {item["address"][2:]: (item["attention"], item["rule_id"])
+    return {item["address"][2:]: (item["attention"], item["signals"][0]["rule_id"])
             for item in risk(data)["changes"]}
 
 
@@ -52,9 +52,9 @@ class RiskTests(unittest.TestCase):
         result = risk(plan({"net": REPLACE, "sub": ["no-op"], "vm": ["no-op"]},
                            [("sub", "net"), ("vm", "sub")]))
         item = result["changes"][0]
-        self.assertEqual((item["attention"], item["rule_id"]), ("high", "AO-RISK-001"))
+        self.assertEqual((item["attention"], item["signals"][0]["rule_id"]), ("high", "AO-RISK-001"))
         self.assertEqual((item["direct_dependents"], item["total_dependents"]), (1, 2))
-        self.assertIn("2 resources depend on it", item["reason"])
+        self.assertIn("2 resources depend on it", item["signals"][0]["reason"])
         self.assertEqual(result["overall_attention"], "high")
         self.assertEqual(len(result["changes"]), 1)
 
@@ -64,7 +64,7 @@ class RiskTests(unittest.TestCase):
 
     def test_removed_declaration_is_undetermined_and_high(self):
         result = risk(plan({"old": ["delete"]}, declared=[]))
-        self.assertEqual(result["changes"][0]["rule_id"], "AO-RISK-002")
+        self.assertEqual(result["changes"][0]["signals"][0]["rule_id"], "AO-RISK-002")
         self.assertIsNone(result["changes"][0]["total_dependents"])
 
     def test_other_operations(self):
