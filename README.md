@@ -4,7 +4,7 @@
 
 Infrastructure change intelligence for Terraform and cloud infrastructure.
 
-AndesOps is in private development. The core is an offline, deterministic Terraform JSON plan classifier with optional
+AndesOps is in early development. The core is an offline, deterministic Terraform JSON plan classifier with optional
 dependency evidence and potential-impact analysis, not an outage predictor or a
 full security scanner.
 
@@ -99,11 +99,12 @@ reports both seed-target pair counts and distinct affected resource counts.
 See the [impact report contract](docs/impact-analysis.md) for scope, evidence,
 budgets and interpretation. The existing destructive-change gate is unchanged.
 
-## Package distribution (private preview)
+## Package distribution (alpha)
 
-The release pipeline builds and validates a Python wheel and source archive.
-See [release and installation instructions](docs/releases.md). No public release
-or PyPI package is currently available.
+Alpha versions are published as
+[GitHub prereleases](https://github.com/AndesOps/andesops/releases) with a Python wheel,
+a source archive and SHA-256 checksums. See the
+[release and installation instructions](docs/releases.md). There is no PyPI package yet.
 
 ## Development
 
