@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- Use the prior state in the plan to find what depended on removed resources and to cover
+  references through `locals`. Deleting an unused resource no longer needs high attention.
+- Follow data sources that Terraform already read (dependency contract 0.3).
+
 ## 0.1.0a3 (alpha)
 - Rule-based review attention with reasons (`--risk`), a text summary (`--format text`)
   and an optional gate (`--fail-on`).

@@ -105,7 +105,7 @@ class RiskTests(unittest.TestCase):
     def test_real_plan_orders_the_base_resource_first(self):
         result = risk(json.loads(REAL.read_text()))
         self.assertEqual(result["changes"][0]["address"], "terraform_data.base")
-        self.assertEqual(result["changes"][0]["total_dependents"], 14)
+        self.assertEqual(result["changes"][0]["total_dependents"], 15)
         self.assertEqual(result["overall_attention"], "medium")
 
 

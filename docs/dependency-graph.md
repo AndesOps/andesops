@@ -1,4 +1,4 @@
-# Dependency evidence — report contract 0.2
+# Dependency evidence — report contract 0.3
 
 ## Purpose
 
@@ -20,8 +20,12 @@ from a name prefix.
 - A node corresponds to one unique change entry matched to one configuration
   declaration with the same module path, name, mode and type. Instances of `count`
   and `for_each` resources or modules are separate nodes.
+- A deleted or forgotten resource that is no longer declared is also a node when the
+  prior state in the plan records it.
 - Moved or deposed objects, unsupported modes/operations, ambiguous addresses and
-  resources without a matching declaration are not mapped.
+  other resources without a matching declaration are not mapped.
+- A data source that Terraform already read has no change entry. References to it are
+  followed to the resources behind it.
 - Configuration expressions, `count`/`for_each` expressions and explicit `depends_on`
   entries are considered, including those of module calls and outputs. Module inputs
   and outputs are followed across nested modules to the resources behind them.
@@ -29,23 +33,37 @@ from a name prefix.
   `count.index`), links to all known instances. This can over-report.
 - Terraform omits expansion expressions such as `toset(["a"])`, so instance keys are
   taken from the planned changes and not checked against the configuration.
-- Local values cannot be resolved: Terraform exports references to `local.x` but not
-  its definition. References inside `dynamic` blocks, and lifecycle rules such as
+- Terraform exports references to `local.x` but not its definition. For resources that
+  already exist, the prior state covers them, as described below. New resources that use
+  locals are counted in `unresolved_dependent_count`. References inside `dynamic` blocks, and lifecycle rules such as
   `replace_triggered_by`, are absent from the JSON plan and cannot be detected or counted.
-- Resource attribute values, provisioners, provider configuration,
-  state dependencies and live discovery are not evaluated.
+- Resource attribute values, provisioners, provider configuration and live discovery
+  are not evaluated.
 - Missing configuration is not an empty dependency graph; it is unavailable.
 - An expression's literal constant values are never traversed for evidence.
+
+## Prior state
+
+The plan contains the state before the change. For each object Terraform records all of
+its ancestors, and while planning it
+[merges](https://github.com/hashicorp/terraform/blob/v1.10.5/internal/terraform/node_resource_plan_instance.go)
+the dependencies of the last apply with those of the current configuration. That record
+can therefore be older than the configuration, and does not say which ancestors are direct.
+
+AndesOps uses it only where the configuration cannot answer: for resources that were
+removed, and for resources with a reference it could not follow. A recorded ancestor that
+is already reachable through other edges is not added again. Only addresses and
+`depends_on` are read, never the attribute values stored in the state.
 
 ## Output
 
 The existing scan report remains schema version 0.1. The optional
-`dependency_graph` object has its own schema version 0.2.
+`dependency_graph` object has its own schema version 0.3.
 
 | Field | Meaning |
 | --- | --- |
 | `status` | `partial` for available root configuration; `not_available` otherwise |
-| `scope` | `module_and_instance_configuration_evidence` |
+| `scope` | `configuration_and_prior_state_evidence` |
 | `plan_incomplete` | Parent scan cannot confirm completeness within its own scope |
 | `nodes` | Mapped resource indices and operations, addresses only by opt-in |
 | `edges` | Sorted unique dependent-to-dependency pairs, with sorted evidence kinds |
@@ -53,14 +71,16 @@ The existing scan report remains schema version 0.1. The optional
 | `unresolved_reference_groups` | Nonempty examined groups with no resolved non-self target |
 | `unmatched_reference_entries` | Examined entries without an exact non-self eligible target |
 | `unresolved_local_references` | Examined references to local values, a known blind spot |
+| `unresolved_dependent_count` | Resources with an unresolved reference and no recorded state |
 | `invalid_reference_groups` | Malformed reference groups encountered |
 | `budget_exhausted` | Reference or edge processing limit was reached |
 | `limitations` | Non-runtime scope and coverage caveats |
 
 Each edge has `dependent_index`, `dependency_index`, and an `evidence` array.
 Possible evidence kinds are `configuration_reference` (same module),
-`module_reference` (reached through a module input, output or expansion) and
-`explicit_depends_on`. A pair may have several.
+`module_reference` (reached through a module input, output or expansion),
+`data_source_reference` (reached through a data source already read),
+`explicit_depends_on` and `prior_state`. A pair may have several.
 The indices match existing resource indices in the scan;
 they are stable within one plan, not identifiers across different plans.
 
@@ -95,5 +115,8 @@ suite exercises exact matches, nested blocks, malformed input, ambiguous resourc
 `tests/fixtures/terraform-modules` holds a real plan generated by Terraform 1.10.5 from
 the configuration next to it, using only `terraform_data` and no cloud account. Its full
 edge set is asserted. Regenerate it by applying the default configuration locally and
-exporting a plan with `-var gen=2`. Plans from cloud providers and other Terraform or
-OpenTofu versions are not yet validated.
+exporting a plan with `-var gen=2`.
+
+`tests/fixtures/azurerm` holds plans generated by Terraform 1.10.5 and azurerm 5.16.0
+from a small network, reduced to structure, names and tags. Other providers, Terraform
+versions and OpenTofu are not yet validated.

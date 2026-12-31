@@ -25,6 +25,8 @@ EDGES = {
     (NET_A + "subnet", NET_A + "vnet"),
     (NET_B + "subnet", NET_B + "vnet"),
     (T + "sink", NET_A + "subnet"),
+    # Only the prior state reveals this one: the reference goes through a local.
+    (T + "via_local", T + "base"),
     (LATE + "vnet", T + "splat"),
     (LATE + "subnet", T + "splat"),
     (LATE + "subnet", LATE + "vnet"),
@@ -42,8 +44,9 @@ class TerraformPlanTests(unittest.TestCase):
                           for e in graph["edges"]}, EDGES)
         self.assertEqual(graph["unmapped_resource_count"], 0)
         self.assertEqual(graph["invalid_reference_groups"], 0)
-        # via_local depends on base, but only the unresolved local is visible.
+        # The local itself stays unresolved, but the recorded dependency covers it.
         self.assertEqual(graph["unresolved_local_references"], 1)
+        self.assertEqual(graph["unresolved_dependent_count"], 0)
 
     def test_terraform_omits_static_for_each_expression(self):
         resources = json.loads(PLAN.read_text())["configuration"]["root_module"]["resources"]

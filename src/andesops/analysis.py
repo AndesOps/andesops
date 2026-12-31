@@ -71,9 +71,9 @@ def analyze(
                 node["address"] = change.address
             nodes.append(node)
         report["dependency_graph"] = {
-            "schema_version": "0.2",
+            "schema_version": "0.3",
             "status": "partial" if graph.available else "not_available",
-            "scope": "module_and_instance_configuration_evidence",
+            "scope": "configuration_and_prior_state_evidence",
             "plan_incomplete": incomplete,
             "nodes": nodes,
             "edges": [
@@ -88,12 +88,14 @@ def analyze(
             "unresolved_reference_groups": graph.unresolved_reference_groups,
             "unmatched_reference_entries": graph.unmatched_reference_entries,
             "unresolved_local_references": graph.unresolved_local_references,
+            "unresolved_dependent_count": graph.unresolved_dependent_count,
             "invalid_reference_groups": graph.invalid_reference_groups,
             "budget_exhausted": graph.budget_exhausted,
             "limitations": [
-                "Configuration evidence only; no runtime dependency or outage assertion.",
-                "Moved, deposed, ambiguous and undeclared resources are excluded.",
-                "References through locals are not resolved; Terraform does not export them.",
+                "Plan evidence only; no runtime dependency or outage assertion.",
+                "Moved, deposed and ambiguous resources are excluded.",
+                "Undeclared resources are included only if the prior state records them.",
+                "References through locals are covered only for resources in the prior state.",
                 "Dynamic blocks, lifecycle rules and provisioners are not covered.",
                 "References to a whole resource or dynamic key cover all of its instances.",
                 "Unmatched entries may include redundant attribute traversals.",

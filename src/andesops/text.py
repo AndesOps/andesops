@@ -43,10 +43,13 @@ def render(report: dict[str, Any]) -> str:
         lines += ["", f"  {_count(len(notable) - MAX_ITEMS, 'more change')} in the JSON report."]
     if counts["low"]:
         lines += ["", f"LOW: {_count(counts['low'], 'change')}, listed in the JSON report."]
-    unresolved = report["dependency_graph"]["unresolved_local_references"]
+    unresolved = report["dependency_graph"]["unresolved_dependent_count"]
     if unresolved:
         lines += [
-            "", f"Note: {_count(unresolved, 'reference')} through locals could not be followed."]
+            "",
+            f"Note: {_count(unresolved, 'new resource')} may have dependencies that could not be "
+            "followed, because they go through locals.",
+        ]
     if notable and "address" not in notable[0]:
         lines += ["", "Use --include-addresses to show resource names."]
     return "\n".join([*lines, "", f"Decision: {DECISIONS[report['decision']]}"])

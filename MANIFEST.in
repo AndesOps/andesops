@@ -4,3 +4,4 @@ include tests/fixtures/synthetic.plan.json
 include tests/fixtures/dependencies.plan.json
 recursive-include tests/fixtures/terraform-modules *.tf
 include tests/fixtures/terraform-modules/change.plan.json
+include tests/fixtures/azurerm/*.plan.json
