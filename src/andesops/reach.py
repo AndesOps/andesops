@@ -12,9 +12,10 @@ from andesops.plan import Plan
 MAX_STEPS = 200_000
 
 
-def _pairs(text: str) -> dict[str, frozenset[str]]:
-    return {f"azurerm_{line.split()[0]}": frozenset(f"azurerm_{name}" for name in line.split()[1:])
-            for line in text.strip().splitlines()}
+def _pairs(text: str, provider: str = "azurerm") -> dict[str, frozenset[str]]:
+    rows = (line.split() for line in text.strip().splitlines())
+    return {f"{provider}_{row[0]}": frozenset(f"{provider}_{name}" for name in row[1:])
+            for row in rows}
 
 
 def _types(text: str) -> frozenset[str]:
@@ -44,7 +45,22 @@ postgresql_flexible_server_firewall_rule postgresql_flexible_server
 redis_firewall_rule redis_cache
 storage_account_network_rules storage_account
 synapse_firewall_rule synapse_workspace
-""")
+""") | _pairs("""
+application_app_role application application_registration
+application_certificate application application_registration
+application_fallback_public_client application application_registration
+application_federated_identity_credential application application_registration
+application_flexible_federated_identity_credential application application_registration
+application_identifier_uri application application_registration
+application_optional_claims application application_registration
+application_password application application_registration
+application_permission_scope application application_registration
+application_redirect_uris application application_registration
+service_principal_certificate service_principal
+service_principal_claims_mapping_policy_assignment service_principal
+service_principal_password service_principal
+service_principal_token_signing_certificate service_principal
+""", "azuread")
 
 # An association, and the resource that receives the control it applies. The traffic between
 # networks, and the one that a load balancer distributes, is received in the same way.
@@ -68,7 +84,12 @@ lb_rule lb_backend_address_pool
 lb_outbound_rule lb_backend_address_pool
 lb_nat_rule lb_backend_address_pool
 cdn_frontdoor_route cdn_frontdoor_origin_group
-""")
+""") | _pairs("""
+app_role_assignment service_principal
+group_member group group_without_members
+privileged_access_group_assignment_schedule group group_without_members
+service_principal_delegated_permission_grant service_principal
+""", "azuread")
 
 # They act on this resource, but not on everything that uses it: one DNS record does not
 # change the others, and one rule of a load balancer only affects its own backends.

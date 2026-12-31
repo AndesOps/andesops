@@ -22,7 +22,7 @@ first.
 2. `dependencies.py` builds the graph, and `impact.py` follows it to the dependents.
 3. `risk.py` applies the rules. The Azure ones are in `azure.py` (what a type is for),
    `settings.py`, `protection.py`, `capacity.py` and `exposure.py` (what a change weakens), and
-   `reach.py` (what a network control acts on).
+   `reach.py` (what a control acts on). `entra.py` has the rules of Microsoft Entra ID.
 4. `policy.py` applies the decisions of the team.
 5. `text.py` and `markdown.py` write the review.
 

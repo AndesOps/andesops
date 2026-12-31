@@ -40,6 +40,23 @@ def network(value: str) -> ipaddress.IPv4Network | ipaddress.IPv6Network | None:
         return None
 
 
+def covers(after: list[str], before: list[str]) -> bool | None:
+    """Whether every address of `before` is still in `after`; None if one is not valid."""
+    if set(before) <= set(after):
+        return True
+    old, new = [network(item) for item in before], [network(item) for item in after]
+    if None in old or None in new:
+        return None
+    v4 = list(ipaddress.collapse_addresses(
+        net for net in new if isinstance(net, ipaddress.IPv4Network)))
+    v6 = list(ipaddress.collapse_addresses(
+        net for net in new if isinstance(net, ipaddress.IPv6Network)))
+    return all(
+        any(net.subnet_of(parent) for parent in v4) if isinstance(net, ipaddress.IPv4Network)
+        else any(net.subnet_of(parent) for parent in v6)
+        for net in old if net is not None)
+
+
 # Services that attackers look for and that rarely need the whole internet. Web ports are
 # not here, and neither is 6443: a public Kubernetes API is common and asks to sign in.
 PORTS = {

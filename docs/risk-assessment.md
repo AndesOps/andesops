@@ -95,6 +95,33 @@ IPv4 or /7 in IPv6, after joining the ranges of the rule. Priorities are followe
 network security group. Separate `azurerm_network_security_rule` resources are read one by
 one, so a denial in another rule is not considered.
 
+## Microsoft Entra ID rules
+
+These rules cover the provider `azuread`, for the service that was called Azure AD.
+
+| Rule | Attention | Condition |
+| --- | --- | --- |
+| `AO-ENTRA-001` | high | A directory role that can take control of the directory is granted, such as Global Administrator; medium for the other roles that Microsoft marks as privileged, for one administrative unit, or if the plan does not say which role |
+| `AO-ENTRA-002` | high | An application gets a Microsoft Graph permission that lets it give itself any access; medium for permissions that reach the data of the whole organization |
+| `AO-ENTRA-003` | high | A conditional access policy is deleted, stops being enforced or asks for less; medium if it applies to fewer cases, sessions last longer, more networks are trusted, or privileged access needs fewer checks |
+| `AO-ENTRA-004` | high | A conditional access policy blocks every user and application without excluding anyone |
+| `AO-ENTRA-005` | high | An application, service principal or group is deleted, replaced or disabled; medium for users, credentials and sign-in settings |
+| `AO-ENTRA-006` | medium | Access is granted, changed or removed: roles, permissions, licenses, members, owners or credentials |
+| `AO-ENTRA-007` | medium | An application, group or access package opens to more people, or accepts a weaker way of signing in |
+
+The first four also apply to new resources. A role granted on request counts the same as a
+permanent one. Report-only policies are not enforced, so weakening one is not reported.
+
+Of the 58 types of azuread 3.10.0, 54 have a role in these rules and the others use the general
+rules. The lists are in [`entra.py`](../src/andesops/entra.py).
+
+Known gaps: `azuread_directory_role_member` points to the role inside your tenant, so the plan
+does not say which one it is; custom roles are checked only for the right to add credentials;
+the plan does not say who belongs to a group that is excluded; and a policy that is deleted is
+reported even if it was disabled.
+
+## More about the settings
+
 ### Dangerous ports
 
 | Use | Ports |
@@ -106,7 +133,7 @@ one, so a denial in another rule is not considered.
 Web ports are not in the list, because they are often public on purpose. A service that listens
 on another port is not recognized. In a NAT rule, both the public and the internal port count.
 
-### Other conditions
+### Retention and sizes
 
 Retention follows the meaning of each service: where zero means forever, moving from 90 to 0
 is not reported. Leaving a single zone is not a loss of redundancy.

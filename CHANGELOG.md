@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- Add seven rules for Microsoft Entra ID (`azuread`), `AO-ENTRA-001` to `007`: administrator
+  roles, permissions of applications, conditional access, identities and who has access.
+- Check every type and attribute of the rules against the real schema of the providers in CI.
+
 ## 0.1.0a6 (alpha)
 - Read plans made by OpenTofu with `--opentofu`, because it does not record whether a plan is
   complete. Recognize its `forget, then create` operation. Reports say how the completeness is

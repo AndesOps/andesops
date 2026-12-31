@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 from collections.abc import Iterator, Set
 from dataclasses import dataclass
 
-from andesops import azure
+from andesops import azure, entra
 from andesops.dependencies import resource_type
 from andesops.evidence import Signal
 from andesops.impact import ImpactReport, SeedImpact
@@ -52,6 +52,13 @@ RECOMMENDATIONS = {
     "AO-AZURE-119": "Compare it with the highest use of the last weeks, not with the average.",
     "AO-AZURE-120": "Choose a moment when a short interruption is acceptable.",
     "AO-AZURE-121": "Allow only the sources, destinations and ports that are needed.",
+    "AO-ENTRA-001": "Use a role with less power, or make it available only on request.",
+    "AO-ENTRA-002": "Grant a permission with less reach, and confirm who owns the application.",
+    "AO-ENTRA-003": "Confirm who will sign in with less protection, and for how long.",
+    "AO-ENTRA-004": "Leave out an emergency account, and try it first in report-only mode.",
+    "AO-ENTRA-005": "Confirm who signs in with it, and whether a replacement is ready.",
+    "AO-ENTRA-006": "Confirm with the owner who gains or loses access.",
+    "AO-ENTRA-007": "Confirm that the wider or weaker access is intended.",
 }
 
 
@@ -137,7 +144,7 @@ def _general(change: Change, dependents: _Dependents | None) -> Signal:
 def _azure(change: Change, targets: list[Change]) -> Iterator[Signal]:
     """Rules for known Azure types; targets are the resources that this one acts on."""
     kind = resource_type(change.address)
-    if not kind.startswith("azurerm_") or change.tags_only:
+    if not kind.startswith(("azurerm_", "azuread_")) or change.tags_only:
         return
     destructive = change.operation in DESTRUCTIVE
     action = "deleted" if change.operation == "delete" else "replaced"
@@ -146,6 +153,11 @@ def _azure(change: Change, targets: list[Change]) -> Iterator[Signal]:
     target_deleted = bool(targets) and all(item.operation == "delete" for item in targets)
     target_new = bool(targets) and all(item.operation == "create" for item in targets)
 
+    if kind.startswith("azuread_"):
+        if change.operation in DESTRUCTIVE | {"create", "update"}:
+            yield from entra.of_type(kind, change.operation, target_deleted=target_deleted,
+                                     target_new=target_new)
+        return
     if kind in azure.PERSISTENT_DATA and destructive:
         yield Signal("high", "AO-AZURE-001", f"Can hold persistent data and will be {action}.")
     if kind in azure.TRAFFIC_CONTROL:

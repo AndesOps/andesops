@@ -24,7 +24,7 @@ class DocumentationTests(unittest.TestCase):
     def test_every_rule_is_explained(self):
         used = set()
         for path in (ROOT / "src" / "andesops").glob("*.py"):
-            used |= set(re.findall(r"AO-(?:RISK|AZURE)-\d{3}", path.read_text(encoding="utf-8")))
+            used |= set(re.findall(r"AO-(?:RISK|AZURE|ENTRA)-\d{3}", path.read_text(encoding="utf-8")))
         exact = (ROOT / "docs" / "risk-assessment.md").read_text(encoding="utf-8")
         self.assertEqual(sorted(used), sorted(re.findall(r"^### (AO-\S+)$", RULES, re.M)))
         self.assertEqual(sorted(used), sorted(re.findall(r"^\| `(AO-\S+)`", exact, re.M)))
