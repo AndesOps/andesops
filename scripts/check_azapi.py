@@ -20,7 +20,9 @@ terraform {
   }
 }
 provider "azapi" {
+  # Some way to sign in is required, but a plan that does not read Azure never uses it.
   use_cli = false
+  use_msi = true
 }
 """
 STORAGE = "Microsoft.Storage/storageAccounts@2023-05-01"
