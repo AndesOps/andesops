@@ -2,7 +2,7 @@ import json
 import unittest
 from pathlib import Path
 
-from andesops import azure, capacity, protection, settings
+from andesops import azure, capacity, exposure, protection, settings
 from andesops.analysis import analyze
 from andesops.plan import parse_plan
 from andesops.risk import RECOMMENDATIONS
@@ -56,6 +56,7 @@ class AzureRuleTests(unittest.TestCase):
     def test_each_type_has_one_role(self):
         roles = (azure.PERSISTENT_DATA, azure.TRAFFIC_CONTROL, azure.TRAFFIC_SERVICES,
                  azure.ACCESS, azure.IDENTITIES, azure.PROTECTION, azure.OVERSIGHT,
+                 azure.ENCRYPTION_KEYS,
                  {azure.DELETION_LOCK, azure.RESOURCE_GROUP})
         self.assertEqual(sum(map(len, roles)), len(set().union(*roles)))
 
@@ -65,13 +66,14 @@ class AzureRuleTests(unittest.TestCase):
             ("Data", azure.PERSISTENT_DATA), ("Network rules", azure.TRAFFIC_CONTROL),
             ("Network services", azure.TRAFFIC_SERVICES), ("Access", azure.ACCESS),
             ("Identities", azure.IDENTITIES), ("Protection", azure.PROTECTION),
-            ("Oversight", azure.OVERSIGHT),
+            ("Oversight", azure.OVERSIGHT), ("Encryption keys", azure.ENCRYPTION_KEYS),
         ):
             self.assertIn(f"| {label} | {len(role)} |", text)
         tables = (*settings.SETTINGS, *protection.SETTINGS, *protection.COMPARISONS,
                   *capacity.COMPARISONS)
         known = {kind for item in tables for kind in item.kinds} | azure.ADDRESS_RANGE_RULES
         known |= {*azure.DEFAULT_ACTIONS, *azure.ALLOWED_ADDRESSES}
+        known |= exposure.COLLECTIONS.keys()
         # These have a check of their own instead of a table.
         known |= {f"azurerm_{name}" for name in (
             "monitor_diagnostic_setting", "network_security_group", "network_security_rule",
@@ -79,7 +81,7 @@ class AzureRuleTests(unittest.TestCase):
             "role_definition", "subnet", "redis_cache", "mssql_elasticpool")}
         roles = {azure.DELETION_LOCK, azure.RESOURCE_GROUP}.union(
             azure.PERSISTENT_DATA, azure.TRAFFIC_CONTROL, azure.TRAFFIC_SERVICES, azure.ACCESS,
-            azure.IDENTITIES, azure.PROTECTION, azure.OVERSIGHT)
+            azure.IDENTITIES, azure.PROTECTION, azure.OVERSIGHT, azure.ENCRYPTION_KEYS)
         either = len(known | roles | azure.TRAFFIC_SETTINGS)
         self.assertIn(f"| Known role | {len(roles)} |", text)
         self.assertIn(f"| Known settings | {len(known)} |", text)

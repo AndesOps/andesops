@@ -60,7 +60,7 @@ Securing a resource, or leaving a weak setting as it was, reports nothing.
 
 | Rule | Attention | Condition |
 | --- | --- | --- |
-| `AO-AZURE-101` * | high | A network security rule opens SSH (22) or RDP (3389) to the internet |
+| `AO-AZURE-101` * | high | A network security rule, or a NAT rule of Azure Firewall, opens a [dangerous port](#dangerous-ports) to the internet |
 | `AO-AZURE-102` | high | Public network access is enabled; medium if its firewall denies by default, or for telemetry |
 | `AO-AZURE-103` * | high | Anonymous access is enabled; medium if a storage account only starts to allow it |
 | `AO-AZURE-104` | high | A built-in firewall stops denying by default, or allows any address |
@@ -72,13 +72,14 @@ Securing a resource, or leaving a weak setting as it was, reports nothing.
 | `AO-AZURE-110` * | high | Owner or a role that can grant access is assigned; medium for Contributor |
 | `AO-AZURE-111` | medium | Remote debugging, password publishing or plain FTP is enabled |
 | `AO-AZURE-112` | medium | A managed identity is removed from a resource |
-| `AO-AZURE-113` | medium | A layer of encryption is turned off |
+| `AO-AZURE-113` | medium | A layer of encryption is turned off, or your own encryption key is removed |
 | `AO-AZURE-114` | medium | Backups, deleted data, logs or messages are kept for less time; high if a virtual machine stops being protected |
 | `AO-AZURE-115` | medium | Fewer copies, zones, regions or replicas |
 | `AO-AZURE-116` | medium | An alert, audit or log is turned off; high for alerts of severity 0 or 1 |
 | `AO-AZURE-117` | high | A web or network firewall blocks less, immutability is reduced, or an app stops asking to sign in; medium for threat detection, DDoS plans and secure startup |
 | `AO-AZURE-119` | medium | A smaller size or lower tier; fewer instances, units or processors; less storage; or a lower scaling limit |
 | `AO-AZURE-120` | medium | A virtual machine or a flexible database server changes its size, which restarts it |
+| `AO-AZURE-121` * | high | A network rule of Azure Firewall allows any source, destination and port; medium if an application rule lets any source reach any website |
 
 Rules marked with * also apply to new resources. The others do not, because Azure enables
 several of these settings by default and every new resource would be reported; use a static
@@ -94,6 +95,19 @@ IPv4 or /7 in IPv6, after joining the ranges of the rule. Priorities are followe
 network security group. Separate `azurerm_network_security_rule` resources are read one by
 one, so a denial in another rule is not considered.
 
+### Dangerous ports
+
+| Use | Ports |
+| --- | --- |
+| Administration | SSH 22, Telnet 23, RDP 3389, VNC 5900, WinRM 5985 and 5986 |
+| Databases | SQL Server 1433, Oracle 1521, MySQL 3306, PostgreSQL 5432, Redis 6379 and 6380, Cassandra 9042, Elasticsearch 9200, Memcached 11211, MongoDB 27017 |
+| Files and containers | SMB 445, NFS 2049, Docker 2375 and 2376, etcd 2379, Kubelet 10250 |
+
+Web ports are not in the list, because they are often public on purpose. A service that listens
+on another port is not recognized. In a NAT rule, both the public and the internal port count.
+
+### Other conditions
+
 Retention follows the meaning of each service: where zero means forever, moving from 90 to 0
 is not reported. Leaving a single zone is not a loss of redundancy.
 
@@ -106,10 +120,10 @@ reported as undetermined.
 The [access settings](../src/andesops/settings.py), the
 [protection settings](../src/andesops/protection.py), the
 [capacity settings](../src/andesops/capacity.py) and the [types](../src/andesops/azure.py)
-are explicit lists, checked against the azurerm 5.16.0 schema. Known gaps: other ports; addresses in App
+are explicit lists, checked against the azurerm 5.16.0 schema. Known gaps: IP groups and the
+priority of the rules in Azure Firewall; addresses in App
 Service restrictions, IoT DPS filters, Oracle databases and Batch node management; default
-actions of App Service deployment sites; Azure Firewall rules; customer-managed keys that are
-removed; the speed of processors and disks; capacity that a module or a pipeline sets outside
+actions of App Service deployment sites; the speed of processors and disks; capacity that a module or a pipeline sets outside
 Terraform; SQL Server and SAP HANA
 policies in virtual machines; and individual rules disabled inside a web application firewall.
 

@@ -31,7 +31,7 @@ RECOMMENDATIONS = {
     "AO-AZURE-004": "Confirm who loses access and that no workload still needs it.",
     "AO-AZURE-005": "Confirm that the access is needed, with the smallest role and scope.",
     "AO-AZURE-006": "Confirm that the protected resources may now be deleted.",
-    "AO-AZURE-101": "Allow only the addresses that need it, or use Azure Bastion or a VPN.",
+    "AO-AZURE-101": "Allow only the addresses that need it, or use a private connection.",
     "AO-AZURE-102": "Confirm that it must be public; otherwise use a private endpoint.",
     "AO-AZURE-103": "Confirm that everyone on the internet may read or use it.",
     "AO-AZURE-104": "Confirm which networks must connect and allow only those.",
@@ -51,6 +51,7 @@ RECOMMENDATIONS = {
     "AO-AZURE-118": "Confirm that it is no longer needed, or what replaces it.",
     "AO-AZURE-119": "Compare it with the highest use of the last weeks, not with the average.",
     "AO-AZURE-120": "Choose a moment when a short interruption is acceptable.",
+    "AO-AZURE-121": "Allow only the sources, destinations and ports that are needed.",
 }
 
 
@@ -177,6 +178,9 @@ def _azure(change: Change, targets: list[Change]) -> Iterator[Signal]:
         elif kind in azure.OVERSIGHT:
             yield Signal("medium", "AO-AZURE-118",
                          "Monitors, audits or governs other resources and will be deleted.")
+        elif kind in azure.ENCRYPTION_KEYS:
+            yield Signal("medium", "AO-AZURE-113",
+                         "Sets the encryption key of another resource and will be deleted.")
     if kind == azure.DELETION_LOCK and destructive and not target_deleted:
         yield Signal("high", "AO-AZURE-006", f"Protects against deletion and will be {action}.")
 

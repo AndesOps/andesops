@@ -6,9 +6,9 @@ AndesOps knows about them.
 | Level | Types | What it gives |
 | --- | --- | --- |
 | [General rules](risk-assessment.md#general-rules) | all 1115 | Deletion, replacement, updates and dependents |
-| Known role | 476 | What is lost if the resource is deleted, replaced or added |
-| Known settings | 216 | Whether a change weakens access, encryption, copies, logs or protections, or reduces capacity |
-| Role or settings | 568 | At least one specific rule |
+| Known role | 488 | What is lost if the resource is deleted, replaced or added |
+| Known settings | 227 | Whether a change weakens access, encryption, copies, logs or protections, opens ports or reduces capacity |
+| Role or settings | 581 | At least one specific rule |
 
 ## Roles
 
@@ -21,13 +21,14 @@ AndesOps knows about them.
 | Identities | 2 | Receive access |
 | Protection | 36 | Back up, replicate or protect another resource |
 | Oversight | 69 | Monitor, audit or govern other resources |
+| Encryption keys | 12 | Choose the encryption key of another resource |
 
 Management locks and resource groups are also recognized. The names are in
 [`azure.py`](../src/andesops/azure.py).
 
 ## Types without a role
 
-The other 547 types use the general rules only, on purpose. Most of them are parts of a larger
+The other 534 types use the general rules only, on purpose. Most of them are parts of a larger
 resource, such as the datasets of a data factory or the tags of an API, or their importance
 depends on their use, such as a virtual network, a web app or a network interface. The
 dependents that AndesOps observes say more about them than their type.

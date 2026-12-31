@@ -158,12 +158,23 @@ They compare the setting before and after, and report only a change that weakens
 
 ### AO-AZURE-101
 
-**Remote administration opens to the internet** · high
+**A dangerous port opens to the internet** · high
 
-SSH or RDP becomes reachable from any address or a very wide range. Automated attacks try these
-ports constantly.
+Remote administration, a database or a file service becomes reachable from any address or a very
+wide range. Automated attacks try these ports constantly. See the
+[list of ports](risk-assessment.md#dangerous-ports). For administration, Azure Bastion or a VPN
+avoid opening it.
 
-**Check:** Allow only the addresses that need it, or use Azure Bastion or a VPN.
+**Check:** Allow only the addresses that need it, or use a private connection.
+
+### AO-AZURE-121
+
+**Azure Firewall stops filtering** · high
+
+A rule allows any traffic between any addresses, so the others no longer matter. It is medium if
+a rule lets any source reach any website, which makes it easier to take data out.
+
+**Check:** Allow only the sources, destinations and ports that are needed.
 
 ### AO-AZURE-102
 
@@ -250,7 +261,9 @@ Someone on the path could read or change the data, including credentials.
 
 **A layer of encryption is turned off** · medium
 
-Azure encrypts stored data by default. This is an additional layer that somebody asked for.
+Azure encrypts stored data by default. This is an additional layer that somebody asked for, or a
+key of your own that lets you decide who can read the data. Changing one key for another is not
+reported.
 
 **Check:** Confirm that your encryption requirements are still met without it.
 

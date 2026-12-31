@@ -176,6 +176,17 @@ IDENTITIES = _types("""
 databricks_access_connector user_assigned_identity
 """)
 
+# They choose the encryption key of another resource. Without them, Microsoft manages the key.
+ENCRYPTION_KEYS = _types("""
+cognitive_account_customer_managed_key data_factory_customer_managed_key
+data_protection_backup_vault_customer_managed_key
+databricks_workspace_root_dbfs_customer_managed_key eventhub_namespace_customer_managed_key
+kusto_cluster_customer_managed_key log_analytics_cluster_customer_managed_key
+mssql_managed_instance_transparent_data_encryption mssql_server_transparent_data_encryption
+netapp_account_encryption servicebus_namespace_customer_managed_key
+storage_account_customer_managed_key
+""")
+
 # They back up, replicate or protect another resource.
 PROTECTION = _types("""
 advanced_threat_protection backup_protected_file_share backup_protected_vm

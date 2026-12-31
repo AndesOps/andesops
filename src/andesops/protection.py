@@ -100,6 +100,7 @@ _LOG_ALERTS = ("monitor_metric_alert monitor_scheduled_query_rules_alert "
                "monitor_scheduled_query_rules_alert_v2 monitor_smart_detector_alert_rule")
 
 _ENCRYPTION = "Turns off a layer of encryption."
+_OWN_KEY = "Stops using your own encryption key, and returns to one managed by Microsoft."
 _BACKUPS = "Keeps backups for less time, or stops keeping some of them."
 _NO_BACKUP = "Stops its backups."
 _DELETED = "Keeps deleted or previous data for less time, or stops keeping it."
@@ -140,6 +141,12 @@ SETTINGS = (
            "automation_variable_object automation_variable_string", "encrypted"))),
     Setting("AO-AZURE-113", "medium", _ENCRYPTION, "disable_vpn_encryption",
             kinds("virtual_wan"), is_true),
+    Setting("AO-AZURE-113", "medium", _OWN_KEY, "customer_managed_key_enabled",
+            kinds("databricks_workspace"), is_false),
+    Setting("AO-AZURE-113", "medium", _OWN_KEY, "customer_managed_key_enforcement_enabled",
+            kinds("search_service"), is_false),
+    Setting("AO-AZURE-113", "medium", _OWN_KEY, "cmk_for_query_forced",
+            kinds("log_analytics_workspace"), is_false),
 
     Setting("AO-AZURE-114", "high", _NO_BACKUP, "protection_state",
             kinds("backup_protected_vm"), one_of("backupssuspended", "protectionstopped")),
@@ -329,6 +336,44 @@ COMPARISONS = (
           ("storage_account", "immutability_policy.state", _LOCK, "lost"),
           ("storage_container_immutability_policy", "immutability_period_in_days",
            _DAYS, "unclear"))),
+    # Changing the key is a rotation; only losing it is reported.
+    *(Comparison("AO-AZURE-113", "medium", _OWN_KEY, path, kinds(names), _gone, "lost")
+      for names, path in (
+          ("cognitive_account fluid_relay_server managed_redis mongo_cluster "
+           "mysql_flexible_server postgresql_flexible_server servicebus_namespace "
+           "storage_account", "customer_managed_key.key_vault_key_id"),
+          ("mysql_flexible_server postgresql_flexible_server",
+           "customer_managed_key.geo_backup_key_vault_key_id"),
+          ("synapse_workspace", "customer_managed_key.key_versionless_id"),
+          ("data_factory", "customer_managed_key_id"),
+          ("healthcare_service", "cosmosdb_key_vault_key_versionless_id"),
+          ("bot_service_azure_bot", "cmk_key_vault_key_url"),
+          ("bot_channels_registration", "cmk_key_vault_url"),
+          (_HDINSIGHT, "disk_encryption.key_vault_key_id"),
+          ("kubernetes_cluster managed_disk", "disk_encryption_set_id"),
+          (f"{_MACHINES} orchestrated_virtual_machine_scale_set",
+           "os_disk.disk_encryption_set_id"),
+          (_MACHINES, "os_disk.secure_vm_disk_encryption_set_id"),
+          ("linux_virtual_machine_scale_set orchestrated_virtual_machine_scale_set "
+           "windows_virtual_machine_scale_set", "data_disk.disk_encryption_set_id"),
+          ("managed_disk", "secure_vm_disk_encryption_set_id"),
+          ("automation_account batch_account container_registry elastic_san_volume_group",
+           "encryption.key_vault_key_id"),
+          ("app_configuration", "encryption.key_vault_key_identifier"),
+          ("managed_lustre_file_system", "encryption_key.key_url"),
+          ("healthcare_dicom_service", "encryption_key_url"),
+          ("kubernetes_cluster", "key_management_service.key_vault_key_id"),
+          ("container_group cosmosdb_account mssql_managed_instance_transparent_data_encryption "
+           "mssql_server_transparent_data_encryption storage_encryption_scope",
+           "key_vault_key_id"),
+          ("mssql_database mssql_server", "transparent_data_encryption_key_vault_key_id"),
+          ("databricks_workspace", "managed_disk_cmk_key_vault_key_id"),
+          ("databricks_workspace", "managed_services_cmk_key_vault_key_id"),
+          ("redhat_openshift_cluster", "main_profile.disk_encryption_set_id"),
+          ("redhat_openshift_cluster", "worker_profile.disk_encryption_set_id"))),
+    Comparison("AO-AZURE-113", "medium", _OWN_KEY, "encryption_key_source",
+               kinds("netapp_volume"), less(level("microsoft.netapp", "microsoft.keyvault")),
+               "unclear"),
     Comparison("AO-AZURE-117", "medium", _DETECTION,
                "microsoft_defender.log_analytics_workspace_id", kinds("kubernetes_cluster"),
                _gone, "lost"),
