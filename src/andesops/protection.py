@@ -219,6 +219,15 @@ SETTINGS = (
           ("kubernetes_cluster_node_pool", "security."))),
 )
 
+
+def _flag(value: object) -> float | None:
+    return float(value) if isinstance(value, bool) else None
+
+
+def _closed(value: object) -> float | None:
+    return float(not value) if isinstance(value, bool) else None
+
+
 _DAYS, _FOREVER, _ISO = less(number), less(_zero_is_forever), less(_duration)
 _INSPECTION = less(level("off", "alert", "deny"))
 _WAF = less(level("detection", "prevention"))
@@ -377,6 +386,10 @@ COMPARISONS = (
     Comparison("AO-AZURE-117", "medium", _DETECTION,
                "microsoft_defender.log_analytics_workspace_id", kinds("kubernetes_cluster"),
                _gone, "lost"),
+    Comparison("AO-AZURE-117", "medium", "Its machines can go out to the internet by default.",
+               "default_outbound_access_enabled", kinds("subnet"), less(_closed), "lost"),
+    Comparison("AO-AZURE-117", "medium", "Its value stops being secret, and others can read it.",
+               "secret", kinds("api_management_named_value"), less(_flag), "lost"),
 )
 
 _BY_KIND = by_kind(SETTINGS)

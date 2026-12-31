@@ -11,6 +11,8 @@ from andesops.evidence import Signal
 from andesops.settings import weakened
 
 TAG_ATTRIBUTES = frozenset({"tags", "tags_all"})
+# Text for people; Azure does not use it.
+TEXT_ATTRIBUTES = TAG_ATTRIBUTES | {"description", "notes"}
 ACTION_REASONS = frozenset({
     "replace_because_cannot_update", "replace_because_tainted", "replace_by_request",
     "replace_by_triggers", "delete_because_no_resource_config",
@@ -109,7 +111,7 @@ def _replacement_attributes(paths: object) -> tuple[str, ...]:
     }))
 
 
-def _tags_only(change: dict[str, object]) -> bool:
+def _tags_only(change: dict[str, object], kind: str) -> bool:
     """Compare attributes without retaining them; only this boolean leaves the parser."""
     before, after = change.get("before"), change.get("after")
     unknown = change.get("after_unknown", {})
@@ -118,7 +120,9 @@ def _tags_only(change: dict[str, object]) -> bool:
     changed = {
         name for name in before.keys() | after.keys() if before.get(name) != after.get(name)
     } | {name for name, mask in unknown.items() if _has_unknown(mask)}
-    return bool(changed) and changed <= TAG_ATTRIBUTES
+    return bool(changed) and changed <= (
+        TEXT_ATTRIBUTES if kind.startswith(("azurerm_", "azuread_"))
+        else TAG_ATTRIBUTES)
 
 
 def _valid_address(value: object) -> bool:
@@ -189,7 +193,8 @@ def parse_plan(
         changes.append(
             Change(
                 index, address, operation, unknown, "previous_address" in entry, mode,
-                "deposed" in entry, operation == "update" and _tags_only(change),
+                "deposed" in entry,
+                operation == "update" and _tags_only(change, resource_type(address)),
                 reason if isinstance(reason, str) and reason in ACTION_REASONS else None,
                 _replacement_attributes(change.get("replace_paths")),
                 signals,

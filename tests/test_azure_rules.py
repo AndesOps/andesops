@@ -217,6 +217,23 @@ class TextTests(unittest.TestCase):
         self.assertIn("  - azurerm_subnet.s0: create", text)
         self.assertIn("10 more changes not shown", text)
 
+    def test_descriptions_are_text(self):
+        def level(address, **changed):
+            before = {"description": "a", "notes": "a", "scope": "a"}
+            raw = {"format_version": "1.2", "complete": True, "resource_changes": [
+                {"address": address, "mode": "managed", "change": {
+                    "actions": ["update"], "before": before, "after": before | changed,
+                    "after_unknown": {}}}]}
+            [item] = analyze(parse_plan(raw, include_dependencies=True),
+                             include_risk=True)["risk_assessment"]["changes"]
+            return item["attention"], item["signals"][0]["rule_id"]
+
+        for address in ("azurerm_role_assignment.a", "module.m.azuread_group.a[0]"):
+            self.assertEqual(level(address, description="b", notes="b"), ("low", "AO-RISK-007"))
+            self.assertEqual(level(address, description="b", scope="b")[0], "medium")
+        # Other providers can use the description for something else.
+        self.assertEqual(level("t.a", description="b")[0], "medium")
+
 
 if __name__ == "__main__":
     unittest.main()

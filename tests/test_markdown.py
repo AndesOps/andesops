@@ -25,7 +25,8 @@ class MarkdownTests(unittest.TestCase):
     def test_long_reviews_are_cut(self):
         text = render(report(60), max_items=5)
         self.assertIn("55 more changes not shown", text)
-        self.assertEqual(text.count("t.a["), 5)
+        first, _, listed = text.partition("more changes\n")
+        self.assertEqual((first.count("t.a["), listed.count("t.a[")), (1, 5))
 
     def test_levels_keep_their_order(self):
         # Reading a report back from JSON sorts its keys.

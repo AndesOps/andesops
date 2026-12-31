@@ -18,7 +18,7 @@ These apply to any provider.
 | `AO-RISK-004` | medium | Leaves Terraform management without being deleted |
 | `AO-RISK-005` | medium | Updated, with dependents that are observed or cannot be determined |
 | `AO-RISK-006` | low | Updated, with no observed dependents |
-| `AO-RISK-007` | low | Updated, and only `tags` or `tags_all` differ |
+| `AO-RISK-007` | low | Updated, and only `tags` or `tags_all` differ; in `azurerm` and `azuread`, also `description` or `notes` |
 | `AO-RISK-008` | low | New resource |
 | `AO-RISK-009` | medium or high | Affects a resource that the [policy](policy.md#critical-resources) marks as critical |
 
@@ -76,7 +76,7 @@ Securing a resource, or leaving a weak setting as it was, reports nothing.
 | `AO-AZURE-114` | medium | Backups, deleted data, logs or messages are kept for less time; high if a virtual machine stops being protected |
 | `AO-AZURE-115` | medium | Fewer copies, zones, regions or replicas |
 | `AO-AZURE-116` | medium | An alert, audit or log is turned off; high for alerts of severity 0 or 1 |
-| `AO-AZURE-117` | high | A web or network firewall blocks less, immutability is reduced, or an app stops asking to sign in; medium for threat detection, DDoS plans and secure startup |
+| `AO-AZURE-117` | high | A web or network firewall blocks less, immutability is reduced, or an app stops asking to sign in; medium for threat detection, DDoS plans, secure startup, default internet access of a subnet and secret values of API Management |
 | `AO-AZURE-119` | medium | A smaller size or lower tier; fewer instances, units or processors; less storage; or a lower scaling limit |
 | `AO-AZURE-120` | medium | A virtual machine or a flexible database server changes its size, which restarts it |
 | `AO-AZURE-121` * | high | A network rule of Azure Firewall allows any source, destination and port; medium if an application rule lets any source reach any website |

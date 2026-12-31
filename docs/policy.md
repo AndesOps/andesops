@@ -34,7 +34,7 @@ A plan does not say which resources are important, so the team declares it with
 | Update of a critical resource | medium |
 | Any other change of a critical resource that was medium | high |
 | Change of something that a critical resource depends on, or that acts on it | unchanged, with the reason |
-| New resource, or only tags | unchanged |
+| New resource, or only tags or descriptions | unchanged |
 
 A network control acts on resources that do not depend on it: a security rule belongs to a
 group, and an association applies the group to a subnet. AndesOps follows these controls to

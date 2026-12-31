@@ -1,6 +1,11 @@
 # Changelog
 
 ## 0.1.0a7 (alpha)
+- Start a long review with the three main reasons, critical resources first.
+- Explain a rule in the terminal with `andesops explain AO-AZURE-101`, or list them all.
+- Treat an update of only `description` or `notes` in Azure like one of only tags: low.
+- Report a subnet that gets default internet access and an API Management value that stops being
+  secret (`AO-AZURE-117`).
 - Add seven rules for Microsoft Entra ID (`azuread`), `AO-ENTRA-001` to `007`: administrator
   roles, permissions of applications, conditional access, identities and who has access.
 - Read resources of `azapi` as their azurerm equivalent: 443 types of the Azure API and most of
