@@ -23,7 +23,8 @@ first.
 3. `risk.py` applies the rules. The Azure ones are in `azure.py` (what a type is for),
    `settings.py`, `protection.py`, `capacity.py` and `exposure.py` (what a change weakens), and
    `reach.py` (what a control acts on). `entra.py` has the rules of Microsoft Entra ID, and
-   `azapi.py` gives the resources of azapi their azurerm names.
+   `azapi.py` gives the resources of azapi their azurerm names. For a new rule of these providers,
+   add a real change to `scripts/check_real_plans.py`.
 4. `policy.py` applies the decisions of the team.
 5. `text.py` and `markdown.py` write the review.
 

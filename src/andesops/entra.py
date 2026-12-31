@@ -367,8 +367,11 @@ def _locks_everyone(value: dict[str, Any]) -> bool:
 def _conditional_access(item: Resource) -> Iterator[Signal]:
     if item.kind != "azuread_conditional_access_policy":
         return
-    unknown = any(is_unknown(item.unknown, name)
-                  for name in ("state", "conditions", "grant_controls", "session_controls"))
+    # The provider always reports the insider risk of a new policy as unknown.
+    unknown = any(is_unknown(item.unknown, path) for path in (
+        "state", "session_controls", "grant_controls.operator", *_CONTROLS,
+        *(f"conditions.{name}" for name in (*_EXCLUDED, *_INCLUDED, *_CONDITIONS)
+          if not (item.new and name == "insider_risk_levels"))))
     if _locks_everyone(item.after) and not _locks_everyone(item.before) and not unknown:
         yield Signal("high", "AO-ENTRA-004",
                      "Blocks every user and application, and leaves nobody out.")

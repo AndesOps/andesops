@@ -234,6 +234,9 @@ class SignInPolicyTests(unittest.TestCase):
         lock = policy(controls=("block",), users=nobody)
         self.check(None, lock, [("004", "high")])
         self.check(lock, lock, [])
+        for name, expected in (("insider_risk_levels", [("004", "high")]),
+                               ("sign_in_risk_levels", [])):
+            self.assertEqual(found(POLICY, None, lock, {"conditions": [{name: True}]}), expected)
         for safe in (
             policy(controls=("block",)), policy("disabled", controls=("block",), users=nobody),
             policy(users=nobody),

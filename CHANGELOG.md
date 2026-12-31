@@ -8,6 +8,7 @@
 - Raise or lower the attention of a rule with `[[adjust]]` in the policy. The review always says it.
 - Match `types` of critical, deny and adjust rules also with the azapi equivalents.
 - Check every type and attribute of the rules against the real schema of the providers in CI.
+- Review real plans of azapi and azuread in CI, without an account.
 
 ## 0.1.0a6 (alpha)
 - Read plans made by OpenTofu with `--opentofu`, because it does not record whether a plan is
