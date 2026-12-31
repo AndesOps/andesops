@@ -1,7 +1,7 @@
 # Packaging and prereleases
 
 AndesOps is a Python 3.12+ package with no runtime dependencies. Python
-package version `0.1.0a3` corresponds to Git tag `v0.1.0-alpha.3`. The alpha
+package version `0.1.0a4` corresponds to Git tag `v0.1.0-alpha.4`. The alpha
 indicates incomplete integration validation; it is not ready for production safety
 decisions.
 
@@ -38,7 +38,7 @@ On Linux verify `sha256sum -c SHA256SUMS` in the download directory; on macOS us
 ```sh
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install --no-index --no-deps ./andesops-0.1.0a3-py3-none-any.whl
+python -m pip install --no-index --no-deps ./andesops-0.1.0a4-py3-none-any.whl
 andesops scan --plan plan.json --impact
 ```
 
