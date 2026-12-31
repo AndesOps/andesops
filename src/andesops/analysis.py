@@ -1,11 +1,18 @@
 """Deterministic, intentionally narrow initial change classification."""
 
 from collections import Counter
+from functools import partial
 from typing import Any
 
 from andesops.impact import build_impact
 from andesops.plan import Plan
-from andesops.policy import Policy, critical_resources, evaluate, unmatched_critical
+from andesops.policy import (
+    Policy,
+    adjusted,
+    critical_resources,
+    evaluate,
+    unmatched_critical,
+)
 from andesops.risk import DESTRUCTIVE, RECOMMENDATIONS, assess
 
 MANAGEMENT = frozenset({"forget", "create-then-forget", "forget-then-create"})
@@ -117,7 +124,8 @@ def analyze(
     impact = build_impact(plan) if include_impact or include_risk else None
     if include_risk and impact is not None:
         critical = critical_resources(policy, plan) if policy is not None else {}
-        risk = assess(plan, impact, critical.keys())
+        risk = (assess(plan, impact, critical.keys(), partial(adjusted, policy))
+                if policy is not None else assess(plan, impact))
         by_index = {change.index: change for change in plan.changes}
         items: list[dict[str, Any]] = []
         for assessment in risk.assessments:
@@ -134,6 +142,8 @@ def analyze(
                         "rule_id": signal.rule_id,
                         "reason": signal.reason,
                         "recommendation": RECOMMENDATIONS.get(signal.rule_id),
+                        "adjusted_from": signal.adjusted_from or None,
+                        "adjusted_by": signal.adjusted_by or None,
                     }
                     for signal in assessment.signals
                 ],
@@ -180,6 +190,11 @@ def analyze(
                 "inactive_exceptions": list(result.inactive_exceptions),
                 "critical": [matched(item.resource_index, rule=critical[item.resource_index])
                              for item in risk.assessments if item.resource_index in critical],
+                "adjusted": [
+                    matched(item.resource_index, rule=signal.adjusted_by, rule_id=signal.rule_id,
+                            usual_attention=signal.adjusted_from, attention=signal.attention)
+                    for item in risk.assessments for signal in item.signals
+                    if signal.adjusted_by],
                 "unmatched_critical": list(unmatched_critical(policy, plan)),
             }
     if include_impact and impact is not None:

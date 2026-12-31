@@ -1,5 +1,6 @@
 """Human-readable summary of an existing report; adds no analysis of its own."""
 
+from collections import Counter
 from typing import Any
 
 from andesops.risk import LEVELS
@@ -72,12 +73,21 @@ def notes(report: dict[str, Any]) -> list[str]:
     return result
 
 
+def adjustments(policy: dict[str, Any]) -> list[tuple[str, str]]:
+    """What the team changed, as (name of its rule, explanation)."""
+    counts = Counter((item["rule"], item["rule_id"], item["usual_attention"], item["attention"])
+                     for item in policy["adjusted"])
+    return [(name, f"{rule} is {now} instead of {usual} in {count_of(count, 'change')}")
+            for (name, rule, usual, now), count in counts.items()]
+
+
 def _policy(policy: dict[str, Any]) -> list[str]:
     lines = [f"  - Denied by \"{item['rule']}\": {name_of(item)}" for item in policy["denied"]]
     if policy["above_threshold"]:
         count = count_of(len(policy["above_threshold"]), "change")
         lines.append(f"  - {count} at or above the {policy['fail_on']} threshold")
     lines += [f"  - Accepted by \"{item['rule']}\": {name_of(item)}" for item in policy["accepted"]]
+    lines += [f"  - Adjusted by \"{name}\": {text}" for name, text in adjustments(policy)]
     lines += [f"  - Exception \"{name}\" is not active: it expired or the plan has no date"
               for name in policy["inactive_exceptions"]]
     lines += [f"  - Critical rule \"{name}\" matches no resource in this plan"
