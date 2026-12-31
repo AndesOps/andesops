@@ -1,8 +1,44 @@
 # Contributing
 
-Open a focused issue and propose changes in a feature branch. Use conventional
-commits, tests for behavior changes and a pull request describing scope,
-risk and verification. Do not commit secrets, real customer plans,
-employer-owned material or credentials. Use synthetic fixtures.
-Review dependency and licensing changes before adoption. Respect repository
-owner approval; no automatic merges.
+Open an issue about what was wrong, missing or noisy. Use synthetic or sanitized examples:
+never share credentials, real customer plans or material of your employer.
+
+## Prepare the project
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+python -m pip install -e '.[dev]'
+python -m unittest discover -s tests
+ruff check src
+mypy src
+```
+
+The package has no runtime dependencies. Discuss a new one, or a licensing change, in an issue
+first.
+
+## How it works
+
+1. `plan.py` reads the plan and keeps only what the rules need, never attribute values.
+2. `dependencies.py` builds the graph, and `impact.py` follows it to the dependents.
+3. `risk.py` applies the rules. The Azure ones are in `azure.py` (what a type is for),
+   `settings.py` and `protection.py` (what a change weakens) and `reach.py` (what a network
+   control acts on).
+4. `policy.py` applies the decisions of the team.
+5. `text.py` and `markdown.py` write the review.
+
+The same plan and policy always give the same review. Missing evidence raises attention.
+
+## Add or change a rule
+
+1. Add the rule and its recommendation, with tests for the change that it reports, the
+   opposite change, and an unknown value.
+2. Check attribute names against the provider schema. Prefer a plan written by Terraform,
+   without values, as a fixture.
+3. Describe it in [`docs/rules.md`](docs/rules.md) and
+   [`docs/risk-assessment.md`](docs/risk-assessment.md). A test compares them with the code.
+
+## Pull requests
+
+Work in a branch and use [conventional commits](https://www.conventionalcommits.org/). Explain
+the scope, the risk, how you verified it and what you did not verify. The owner reviews and
+merges.
