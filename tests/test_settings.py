@@ -2,7 +2,7 @@ import json
 import unittest
 from pathlib import Path
 
-from andesops import settings
+from andesops import evidence, protection, settings
 from andesops.analysis import analyze
 from andesops.plan import load_plan, parse_plan
 from andesops.risk import RECOMMENDATIONS
@@ -11,8 +11,8 @@ from andesops.settings import SETTINGS, weakened
 FIXTURES = Path(__file__).parent / "fixtures" / "azurerm"
 # For each check: a weak value, a safe one, and whether an unset value is weak.
 VALUES = {
-    settings._public: (True, False, None), settings._true: (True, False, False),
-    settings._false: (False, True, True), settings._old_tls: ("1.0", "1.2", None),
+    settings._public: (True, False, None), evidence.is_true: (True, False, False),
+    evidence.is_false: (False, True, True), settings._old_tls: ("1.0", "1.2", None),
 }
 STRINGS = {
     "public_network_access": ("Enabled", "Disabled"),
@@ -21,6 +21,9 @@ STRINGS = {
     "container_access_type": ("blob", "private"),
     "client_protocol": ("Plaintext", "Encrypted"),
     "ftps_state": ("AllAllowed", "FtpsOnly"),
+    "protection_state": ("ProtectionStopped", "Protected"),
+    "state": ("Disabled", "Enabled"), "policy_state": ("New", "Enabled"),
+    "tier": ("Free", "Standard"), "ddos_protection_mode": ("Disabled", "Enabled"),
 }
 
 
@@ -44,7 +47,7 @@ def rule(source="*", port="22", access="Allow", priority=100, **extra):
 
 class SettingTableTests(unittest.TestCase):
     def test_every_setting_in_every_type(self):
-        for item in SETTINGS:
+        for item in SETTINGS + protection.SETTINGS:
             weak, safe, unset = VALUES.get(item.weak, (None, None, None))
             if (leaf := item.path.split(".")[-1]) in STRINGS:
                 (weak, safe), unset = STRINGS[leaf], None
@@ -257,7 +260,7 @@ class RealPlanTests(unittest.TestCase):
             self.assertNotIn(value, text)
 
     def test_every_rule_has_a_recommendation(self):
-        for number in range(101, 113):
+        for number in range(101, 118):
             self.assertIn(f"AO-AZURE-{number}", RECOMMENDATIONS)
 
     def test_malformed_values_are_ignored(self):

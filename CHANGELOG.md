@@ -6,6 +6,8 @@
 - Add twelve Azure rules that compare settings before and after, `AO-AZURE-101` to `112`:
   management ports, public and anonymous access, firewalls, keys, TLS, HTTPS, address ranges,
   broad roles, remote debugging and managed identities.
+- Add five Azure rules, `AO-AZURE-113` to `117`: encryption, retention, redundancy, monitoring
+  and protections.
 
 ## 0.1.0a4 (alpha)
 - Use the prior state in the plan to find what depended on removed resources and to cover

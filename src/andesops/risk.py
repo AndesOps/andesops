@@ -6,9 +6,9 @@ from dataclasses import dataclass
 
 from andesops import azure
 from andesops.dependencies import resource_type
+from andesops.evidence import Signal
 from andesops.impact import ImpactReport, SeedImpact
 from andesops.plan import Change, Plan
-from andesops.settings import Signal
 
 LEVELS = ("high", "medium", "low")
 DESTRUCTIVE = frozenset({"delete", "replace-delete-first", "replace-create-first"})
@@ -39,6 +39,11 @@ RECOMMENDATIONS = {
     "AO-AZURE-110": "Use a role with only the needed actions, on the smallest scope.",
     "AO-AZURE-111": "Turn it off again after its use, or publish with an identity.",
     "AO-AZURE-112": "Confirm which permissions that identity has and what uses it.",
+    "AO-AZURE-113": "Confirm that your encryption requirements are still met without it.",
+    "AO-AZURE-114": "Confirm that the shorter period meets your recovery and audit needs.",
+    "AO-AZURE-115": "Confirm that it can tolerate the failure of a zone or region as you need.",
+    "AO-AZURE-116": "Confirm who will notice a failure, or turn it on again after the work.",
+    "AO-AZURE-117": "Confirm why the protection is reduced and what replaces it.",
 }
 
 
