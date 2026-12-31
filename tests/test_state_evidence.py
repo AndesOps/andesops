@@ -148,5 +148,28 @@ class AzurePlanTests(unittest.TestCase):
         self.assertEqual(self.attention("tag"), {"virtual_network.lab": ("low", 3)})
 
 
+class MovedTests(unittest.TestCase):
+    """A real Terraform 1.10.5 plan: renames, a renamed module and a new instance key."""
+
+    def test_dependents_that_record_the_old_address(self):
+        raw = json.loads((AZURE.parent / "moved.plan.json").read_text())
+        found = graph(raw)
+        self.assertEqual(found["unmapped_resource_count"], 0)
+        names = {node["resource_index"]: node["address"].replace("terraform_data.", "")
+                 for node in found["nodes"]}
+        self.assertEqual(
+            {(names[e["dependent_index"]], names[e["dependency_index"]]) for e in found["edges"]},
+            {("sub", "network"), ("loc", "network"),
+             ("module.new.b", "module.new.a"), ("user", "module.new.a")})
+
+    def test_reused_old_address_keeps_both(self):
+        # b was a, and a new resource called a appeared; user recorded the old a.
+        raw = plan({"a": "create", "b": "update", "user": "update"},
+                   {"a": [], "b": [], "user": ["local.x"]},
+                   {"b": [], "user": ["a"]})
+        raw["resource_changes"][1]["previous_address"] = "t.a"
+        self.assertEqual({edge[:2] for edge in edges(raw)}, {("user", "a"), ("user", "b")})
+
+
 if __name__ == "__main__":
     unittest.main()

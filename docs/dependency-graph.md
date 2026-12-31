@@ -22,7 +22,10 @@ from a name prefix.
   and `for_each` resources or modules are separate nodes.
 - A deleted or forgotten resource that is no longer declared is also a node when the
   prior state in the plan records it.
-- Moved or deposed objects, unsupported modes/operations, ambiguous addresses and
+- A moved resource is mapped at its new address. The state of its dependents can still record
+  the old one, which is followed too. If another resource now uses the old address, both are
+  linked; this can over-report.
+- Deposed objects, unsupported modes/operations, ambiguous addresses and
   other resources without a matching declaration are not mapped.
 - A data source that Terraform already read has no change entry. References to it are
   followed to the resources behind it.

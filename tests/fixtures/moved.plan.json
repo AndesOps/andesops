@@ -1,0 +1,287 @@
+{
+ "complete": true,
+ "configuration": {
+  "root_module": {
+   "module_calls": {
+    "new": {
+     "module": {
+      "outputs": {
+       "id": {
+        "expression": {
+         "constant_value": "none"
+        }
+       }
+      },
+      "resources": [
+       {
+        "address": "terraform_data.b",
+        "expressions": {
+         "input": {
+          "constant_value": "alone"
+         }
+        },
+        "mode": "managed",
+        "name": "b",
+        "provider_config_key": "terraform",
+        "schema_version": 0,
+        "type": "terraform_data"
+       }
+      ]
+     },
+     "source": "./m"
+    }
+   },
+   "resources": [
+    {
+     "address": "terraform_data.list",
+     "expressions": {
+      "input": {
+       "constant_value": "x"
+      }
+     },
+     "for_each_expression": {
+      "constant_value": {
+       "k": 1
+      }
+     },
+     "mode": "managed",
+     "name": "list",
+     "provider_config_key": "terraform",
+     "schema_version": 0,
+     "type": "terraform_data"
+    },
+    {
+     "address": "terraform_data.loc",
+     "expressions": {
+      "input": {
+       "references": [
+        "local.n"
+       ]
+      }
+     },
+     "mode": "managed",
+     "name": "loc",
+     "provider_config_key": "terraform",
+     "schema_version": 0,
+     "type": "terraform_data"
+    },
+    {
+     "address": "terraform_data.network",
+     "expressions": {
+      "input": {
+       "constant_value": "n"
+      },
+      "triggers_replace": {
+       "constant_value": "2"
+      }
+     },
+     "mode": "managed",
+     "name": "network",
+     "provider_config_key": "terraform",
+     "schema_version": 0,
+     "type": "terraform_data"
+    },
+    {
+     "address": "terraform_data.sub",
+     "expressions": {
+      "input": {
+       "references": [
+        "terraform_data.network.id",
+        "terraform_data.network"
+       ]
+      }
+     },
+     "mode": "managed",
+     "name": "sub",
+     "provider_config_key": "terraform",
+     "schema_version": 0,
+     "type": "terraform_data"
+    },
+    {
+     "address": "terraform_data.user",
+     "expressions": {
+      "input": {
+       "references": [
+        "module.new.id",
+        "module.new"
+       ]
+      }
+     },
+     "mode": "managed",
+     "name": "user",
+     "provider_config_key": "terraform",
+     "schema_version": 0,
+     "type": "terraform_data"
+    }
+   ]
+  }
+ },
+ "errored": false,
+ "format_version": "1.2",
+ "prior_state": {
+  "values": {
+   "root_module": {
+    "child_modules": [
+     {
+      "address": "module.new",
+      "resources": [
+       {
+        "address": "module.new.terraform_data.a",
+        "mode": "managed",
+        "name": "a",
+        "type": "terraform_data"
+       },
+       {
+        "address": "module.new.terraform_data.b",
+        "depends_on": [
+         "module.old.terraform_data.a"
+        ],
+        "mode": "managed",
+        "name": "b",
+        "type": "terraform_data"
+       }
+      ]
+     }
+    ],
+    "resources": [
+     {
+      "address": "terraform_data.list[\"k\"]",
+      "index": "k",
+      "mode": "managed",
+      "name": "list",
+      "type": "terraform_data"
+     },
+     {
+      "address": "terraform_data.loc",
+      "depends_on": [
+       "terraform_data.net",
+       "terraform_data.network"
+      ],
+      "mode": "managed",
+      "name": "loc",
+      "type": "terraform_data"
+     },
+     {
+      "address": "terraform_data.network",
+      "mode": "managed",
+      "name": "network",
+      "type": "terraform_data"
+     },
+     {
+      "address": "terraform_data.sub",
+      "depends_on": [
+       "terraform_data.net",
+       "terraform_data.network"
+      ],
+      "mode": "managed",
+      "name": "sub",
+      "type": "terraform_data"
+     },
+     {
+      "address": "terraform_data.user",
+      "depends_on": [
+       "module.old.terraform_data.a"
+      ],
+      "mode": "managed",
+      "name": "user",
+      "type": "terraform_data"
+     }
+    ]
+   }
+  }
+ },
+ "resource_changes": [
+  {
+   "address": "terraform_data.list[\"k\"]",
+   "change": {
+    "actions": [
+     "no-op"
+    ]
+   },
+   "index": "k",
+   "mode": "managed",
+   "name": "list",
+   "previous_address": "terraform_data.list",
+   "type": "terraform_data"
+  },
+  {
+   "address": "terraform_data.loc",
+   "change": {
+    "actions": [
+     "update"
+    ]
+   },
+   "mode": "managed",
+   "name": "loc",
+   "type": "terraform_data"
+  },
+  {
+   "action_reason": "replace_because_cannot_update",
+   "address": "terraform_data.network",
+   "change": {
+    "actions": [
+     "delete",
+     "create"
+    ],
+    "replace_paths": [
+     [
+      "triggers_replace"
+     ]
+    ]
+   },
+   "mode": "managed",
+   "name": "network",
+   "previous_address": "terraform_data.net",
+   "type": "terraform_data"
+  },
+  {
+   "address": "terraform_data.sub",
+   "change": {
+    "actions": [
+     "update"
+    ]
+   },
+   "mode": "managed",
+   "name": "sub",
+   "type": "terraform_data"
+  },
+  {
+   "address": "terraform_data.user",
+   "change": {
+    "actions": [
+     "update"
+    ]
+   },
+   "mode": "managed",
+   "name": "user",
+   "type": "terraform_data"
+  },
+  {
+   "action_reason": "delete_because_no_move_target",
+   "address": "module.new.terraform_data.a",
+   "change": {
+    "actions": [
+     "delete"
+    ]
+   },
+   "mode": "managed",
+   "name": "a",
+   "previous_address": "module.old.terraform_data.a",
+   "type": "terraform_data"
+  },
+  {
+   "address": "module.new.terraform_data.b",
+   "change": {
+    "actions": [
+     "update"
+    ]
+   },
+   "mode": "managed",
+   "name": "b",
+   "previous_address": "module.old.terraform_data.b",
+   "type": "terraform_data"
+  }
+ ],
+ "terraform_version": "1.10.5",
+ "timestamp": "2026-12-31T09:09:30Z"
+}

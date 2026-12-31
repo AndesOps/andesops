@@ -54,6 +54,8 @@ class Change:
     replacement_attributes: tuple[str, ...] = ()
     # Settings that the change weakens, as fixed sentences without values.
     weakened: tuple[Signal, ...] = ()
+    # Where the resource was before a move; existing dependents may still record it.
+    previous_address: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -172,6 +174,7 @@ def parse_plan(raw: object, *, include_dependencies: bool = False) -> Plan:
                 _replacement_attributes(change.get("replace_paths")),
                 weakened(resource_type(address), change)
                 if mode == "managed" and operation in KEPT else (),
+                entry.get("previous_address"),
             )
         )
     # Deferred work may not appear in the planned changes. Never pass a strict gate.
