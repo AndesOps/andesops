@@ -139,7 +139,7 @@ def _general(change: Change, dependents: _Dependents | None) -> Signal:
     if change.operation == "create":
         return Signal("low", "AO-RISK-008", "New resource.")
     if change.tags_only:
-        return Signal("low", "AO-RISK-007", "Only tags change.")
+        return Signal("low", "AO-RISK-007", "Only tags or descriptions change.")
     if known:
         return Signal("medium", "AO-RISK-005", f"Will be updated and {known}.")
     if dependents is None:

@@ -65,9 +65,9 @@ No other resource of the plan depends on it.
 
 ### AO-RISK-007
 
-**Only tags change** · low
+**Only tags or descriptions change** · low
 
-Tags do not change how a resource works, although cost reports or Azure policies can use them.
+They do not change how a resource works, although cost reports or Azure policies can use tags.
 
 ### AO-RISK-008
 

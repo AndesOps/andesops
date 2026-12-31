@@ -18,7 +18,7 @@ These apply to any provider.
 | `AO-RISK-004` | medium | Leaves Terraform management without being deleted |
 | `AO-RISK-005` | medium | Updated, with dependents that are observed or cannot be determined |
 | `AO-RISK-006` | low | Updated, with no observed dependents |
-| `AO-RISK-007` | low | Updated, and only `tags` or `tags_all` differ |
+| `AO-RISK-007` | low | Updated, and only `tags` or `tags_all` differ; in `azurerm` and `azuread`, also `description` or `notes` |
 | `AO-RISK-008` | low | New resource |
 | `AO-RISK-009` | medium or high | Affects a resource that the [policy](policy.md#critical-resources) marks as critical |
 
