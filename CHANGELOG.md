@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0a3 (alpha)
 - Rule-based review attention with reasons (`--risk`), a text summary (`--format text`)
   and an optional gate (`--fail-on`).
 
