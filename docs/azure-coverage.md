@@ -7,8 +7,8 @@ AndesOps knows about them.
 | --- | --- | --- |
 | [General rules](risk-assessment.md#general-rules) | all 1115 | Deletion, replacement, updates and dependents |
 | Known role | 488 | What is lost if the resource is deleted, replaced or added |
-| Known settings | 227 | Whether a change weakens access, encryption, copies, logs or protections, opens ports or reduces capacity |
-| Role or settings | 581 | At least one specific rule |
+| Known settings | 228 | Whether a change weakens access, encryption, copies, logs or protections, opens ports or reduces capacity |
+| Role or settings | 582 | At least one specific rule |
 
 ## Roles
 
@@ -28,7 +28,7 @@ Management locks and resource groups are also recognized. The names are in
 
 ## Types without a role
 
-The other 534 types use the general rules only, on purpose. Most of them are parts of a larger
+The other 533 types use the general rules only, on purpose. Most of them are parts of a larger
 resource, such as the datasets of a data factory or the tags of an API, or their importance
 depends on their use, such as a virtual network, a web app or a network interface. The
 dependents that AndesOps observes say more about them than their type.

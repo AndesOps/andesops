@@ -18,6 +18,7 @@ LEVELS = {
     "threat_intel_mode": ("Alert", "Deny"), "threat_intelligence_mode": ("Off", "Alert"),
     "intrusion_detection.mode": ("Alert", "Deny"),
     "immutability": ("Disabled", "Unlocked"), "immutability_policy.state": ("Unlocked", "Locked"),
+    "default_outbound_access_enabled": (True, False), "secret": (False, True),
 }
 
 

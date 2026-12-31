@@ -193,7 +193,8 @@ def parse_plan(
         changes.append(
             Change(
                 index, address, operation, unknown, "previous_address" in entry, mode,
-                "deposed" in entry, operation == "update" and _tags_only(change, resource_type(address)),
+                "deposed" in entry,
+                operation == "update" and _tags_only(change, resource_type(address)),
                 reason if isinstance(reason, str) and reason in ACTION_REASONS else None,
                 _replacement_attributes(change.get("replace_paths")),
                 signals,
