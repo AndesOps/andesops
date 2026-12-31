@@ -34,8 +34,11 @@ depends on their use, such as a virtual network, a web app or a network interfac
 dependents that AndesOps observes say more about them than their type.
 
 A role is a judgment from the name and the documentation of each type, not a statement of the
-provider. Report a wrong or missing one with an issue. The review does not include other
-providers, such as azapi or azuread, whose resources use the general rules.
+provider. Report a wrong or missing one with an issue.
+
+This page counts the types of azurerm. The same rules apply to
+[azapi](risk-assessment.md#resources-of-azapi), and
+[Microsoft Entra ID](risk-assessment.md#microsoft-entra-id-rules) has its own.
 
 ## New provider versions
 

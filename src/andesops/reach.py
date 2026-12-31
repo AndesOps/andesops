@@ -108,7 +108,8 @@ cdn_frontdoor_origin cdn_frontdoor_origin_group
 
 # They lead traffic to whatever service they refer to.
 POINTERS = frozenset(name for name in MEMBERS if name.endswith("_record")) | _types(
-    "private_endpoint traffic_manager_azure_endpoint cdn_frontdoor_origin")
+    "private_endpoint traffic_manager_azure_endpoint cdn_frontdoor_origin") | {
+    "azapi_update_resource", "azapi_resource_action"}
 
 # What a pointer refers to for another reason than sending traffic to it.
 _NOT_POINTED = _types("""
@@ -121,7 +122,8 @@ class Reach:
     """Follows controls to the resources that they act on, and to their dependents."""
 
     def __init__(self, plan: Plan) -> None:
-        self.kinds = {change.index: resource_type(change.address) for change in plan.changes}
+        self.kinds = {change.index: change.kind or resource_type(change.address)
+                      for change in plan.changes}
         self.dependencies: dict[int, list[int]] = defaultdict(list)
         self.dependents: dict[int, list[int]] = defaultdict(list)
         graph = plan.dependency_graph

@@ -95,6 +95,32 @@ IPv4 or /7 in IPv6, after joining the ranges of the rule. Priorities are followe
 network security group. Separate `azurerm_network_security_rule` resources are read one by
 one, so a denial in another rule is not considered.
 
+## Resources of azapi
+
+The provider `azapi` sends requests to the Azure API. AndesOps reads the type and the settings of
+each request, and applies the rules of Azure as if the resource came from azurerm:
+
+| Resource | How it is read |
+| --- | --- |
+| `azapi_resource`, `azapi_data_plane_resource` | Like the azurerm type with the same meaning |
+| `azapi_update_resource` | Its settings are compared, but deleting it changes nothing in Azure: `AO-RISK-004` |
+| `azapi_resource_action` | Only the action: its effect is not in the plan |
+
+| Rule | Attention | Condition |
+| --- | --- | --- |
+| `AO-AZURE-122` | medium | `azapi_update_resource` is created, or `azapi_resource_action` runs, on something that already exists; high if the action is a deletion |
+
+In azapi, the network security group and the route table of a subnet are part of its request, so
+`AO-AZURE-002` also reports a subnet that is left without them.
+
+It knows 443 types of the Azure API, and 468 of the 497 settings that the rules compare in them.
+A type that is not known uses the general rules.
+
+Known gaps: `sensitive_body` never appears in a plan; what happens with a property that is no
+longer sent depends on the service, so it is reported as unclear; the rules inside
+`Microsoft.Network/azureFirewalls` are not read; and settings that did not come from the request,
+such as the ones changed by hand, are not in the plan.
+
 ## Microsoft Entra ID rules
 
 These rules cover the provider `azuread`, for the service that was called Azure AD.

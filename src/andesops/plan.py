@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from andesops import azapi
 from andesops.dependencies import DependencyGraph, build_graph, resource_type
 from andesops.evidence import Signal
 from andesops.settings import weakened
@@ -58,6 +59,8 @@ class Change:
     weakened: tuple[Signal, ...] = ()
     # Where the resource was before a move; existing dependents may still record it.
     previous_address: str | None = None
+    # Its type, or the azurerm equivalent of a resource of azapi.
+    kind: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -174,6 +177,13 @@ def parse_plan(
             unsupported = True
         if "previous_address" in entry and not _valid_address(entry["previous_address"]):
             raise PlanError("Invalid previous resource address.")
+        reading = azapi.read(resource_type(address), change, operation)
+        signals: tuple[Signal, ...] = ()
+        if mode == "managed":
+            signals = reading.signals
+            if operation in KEPT:
+                signals = tuple(dict.fromkeys(
+                    (*signals, *weakened(reading.settings_of, reading.change))))
         reason = entry.get("action_reason")
         unknown = _has_unknown(change["after_unknown"]) if "after_unknown" in change else False
         changes.append(
@@ -182,9 +192,9 @@ def parse_plan(
                 "deposed" in entry, operation == "update" and _tags_only(change),
                 reason if isinstance(reason, str) and reason in ACTION_REASONS else None,
                 _replacement_attributes(change.get("replace_paths")),
-                weakened(resource_type(address), change)
-                if mode == "managed" and operation in KEPT else (),
+                signals,
                 entry.get("previous_address"),
+                reading.kind,
             )
         )
     # Deferred work may not appear in the planned changes. Never pass a strict gate.

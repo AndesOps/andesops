@@ -306,6 +306,8 @@ class CriticalTests(unittest.TestCase):
             ("azuread_group_member.m", "azuread_group.shop", True),
             ("azuread_application_password.p", "azuread_application.shop", True),
             ("azuread_group_member.m", "azuread_group.other", False),
+            ("azapi_update_resource.u", "azurerm_mssql_database.shop", True),
+            ("azapi_resource_action.a", "azurerm_mssql_database.shop", True),
         ):
             with self.subTest(control=control, target=target):
                 found = self.acts({control: changed, target: same}, [(control, target)])
@@ -325,6 +327,7 @@ class CriticalTests(unittest.TestCase):
         used = {name for table in (reach.PARTS, reach.JOINS, reach.MEMBERS)
                 for kind, targets in table.items() for name in (kind, *targets)}
         used |= reach.POINTERS | reach._NOT_POINTED
+        used -= {"azapi_update_resource", "azapi_resource_action"}
         known = types | {f"azurerm_{name}" for name in types} | entra
         self.assertEqual(used - known, set())
 
