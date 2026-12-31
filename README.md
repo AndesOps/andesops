@@ -4,9 +4,9 @@
 
 Infrastructure change intelligence for Terraform and cloud infrastructure.
 
-AndesOps is in private development. This first increment is an offline, deterministic
-Terraform JSON plan classifier with optional dependency evidence, not an outage
-predictor or a full security scanner.
+AndesOps is in private development. The core is an offline, deterministic Terraform JSON plan classifier with optional
+dependency evidence and potential-impact analysis, not an outage predictor or a
+full security scanner.
 
 ## Quickstart
 
@@ -70,10 +70,30 @@ so unmatched entries are not a count of missing dependencies. The graph is alway
 partial when configuration is available, and otherwise reports not available.
 
 The synthetic fixture models a resource group, virtual network, subnet and network
-interface. It does not contact Azure or provision resources. Real Terraform
-fixtures and transitive impact analysis are future work.
+interface. It does not contact Azure or provision resources. Real Terraform-generated fixtures and broader dependency coverage remain future work.
 
 See [dependency evidence contract](docs/dependency-graph.md).
+
+## Potential impact (experimental)
+
+```bash
+andesops scan --plan tests/fixtures/dependencies.plan.json --impact
+andesops scan --plan tests/fixtures/dependencies.plan.json --impact --include-addresses
+```
+
+The opt-in flag also enables dependency evidence, then traverses the observed
+graph from a changed managed resource toward its dependents. It reports direct
+and transitive reachability with one deterministic shortest evidence path per
+seed and affected resource. The result is always partial or unavailable, never a
+claim of complete runtime impact or a prediction of an incident.
+
+For the synthetic Azure fixture, a virtual network update reaches the subnet
+directly and the network interface transitively; a subnet replacement reaches
+the interface directly. The report deduplicates targets across paths and
+reports both seed-target pair counts and distinct affected resource counts.
+
+See the [impact report contract](docs/impact-analysis.md) for scope, evidence,
+budgets and interpretation. The existing destructive-change gate is unchanged.
 
 ## Development
 
@@ -87,7 +107,8 @@ mypy src
 ## Roadmap
 
 - Foundation: plan classification, CLI, synthetic fixtures and CI.
-- Dependency intelligence: initial root-module graph; transitive impact and expanded coverage next.
+- Dependency intelligence: initial root-module graph and bounded transitive impact.
+- Validate actual Terraform-generated plans and expand dependency coverage.
 - Azure risk rules: evidence-based checks with explicit coverage.
 - CI adapters and verified Terraform/OpenTofu compatibility.
 

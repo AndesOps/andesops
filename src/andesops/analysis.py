@@ -3,13 +3,16 @@
 from collections import Counter
 from typing import Any
 
+from andesops.impact import build_impact
 from andesops.plan import Plan
 
 DESTRUCTIVE = frozenset({"delete", "replace-delete-first", "replace-create-first"})
 MANAGEMENT = frozenset({"forget", "create-then-forget"})
 
 
-def analyze(plan: Plan, *, include_addresses: bool = False) -> dict[str, Any]:
+def analyze(
+    plan: Plan, *, include_addresses: bool = False, include_impact: bool = False,
+) -> dict[str, Any]:
     counts = Counter(change.operation for change in plan.changes)
     findings: list[dict[str, Any]] = []
     for change in plan.changes:
@@ -92,6 +95,74 @@ def analyze(plan: Plan, *, include_addresses: bool = False) -> dict[str, Any]:
                 "Unmatched entries may include redundant attribute traversals.",
                 "Missing edges do not prove independence or a safe deployment.",
                 "Graph findings are advisory and do not affect the destructive-change gate.",
+            ],
+        }
+    if include_impact:
+        impact = build_impact(plan)
+        by_index = {change.index: change for change in plan.changes}
+        seeds: list[dict[str, Any]] = []
+        affected_indices: set[int] = set()
+        pair_count = 0
+        for seed in impact.seeds:
+            affected: list[dict[str, Any]] = []
+            for item in seed.affected:
+                target = by_index[item.resource_index]
+                affected_indices.add(item.resource_index)
+                pair_count += 1
+                entry: dict[str, Any] = {
+                    "resource_index": item.resource_index,
+                    "operation": target.operation,
+                    "distance": item.distance,
+                    "relationship": "direct" if item.distance == 1 else "transitive",
+                    "evidence_path": [
+                        {
+                            "dependency_index": edge.dependency_index,
+                            "dependent_index": edge.dependent_index,
+                            "evidence": list(edge.evidence),
+                        }
+                        for edge in item.path
+                    ],
+                }
+                if include_addresses:
+                    entry["address"] = target.address
+                affected.append(entry)
+            seed_entry: dict[str, Any] = {
+                "resource_index": seed.resource_index,
+                "operation": seed.operation,
+                "status": "partial" if seed.mapped else "not_mapped",
+                "depth_limited": seed.depth_limited,
+                "budget_limited": seed.budget_limited,
+                "potentially_affected": affected,
+            }
+            if include_addresses:
+                seed_entry["address"] = by_index[seed.resource_index].address
+            seeds.append(seed_entry)
+        report["impact_analysis"] = {
+            "schema_version": "0.1",
+            "status": "partial" if impact.available else "not_available",
+            "scope": "observed_configuration_reachability",
+            "plan_incomplete": incomplete,
+            "graph_budget_exhausted": graph.budget_exhausted if graph is not None else False,
+            "cycle_observed": impact.cycle_observed,
+            "seed_count": impact.seed_count,
+            "reported_seed_count": len(seeds),
+            "mapped_reported_seed_count": sum(seed.mapped for seed in impact.seeds),
+            "unmapped_seed_count": impact.unmapped_seed_count,
+            "omitted_seed_count": impact.omitted_seed_count,
+            "affected_pair_count": pair_count,
+            "unique_potentially_affected_resource_count": len(affected_indices),
+            "traversal_steps": impact.traversal_steps,
+            "budget_exhausted": impact.budget_exhausted,
+            "depth_limited": any(seed.depth_limited for seed in impact.seeds),
+            "seeds": seeds,
+            "limitations": [
+                "Reachability over partial configuration evidence, not confirmed runtime impact.",
+                "Only managed create, update, delete, replacement and forget operations are seeds.",
+                "Forget changes affect ownership and do not assert resource destruction.",
+                "One deterministic shortest observed path per seed and target is reported.",
+                "Other paths, unmapped resources and unobserved dependencies may exist.",
+                "Zero reported targets does not imply safety or independence.",
+                "No risk scores, outage probabilities or new blocking policies are produced.",
             ],
         }
     return report
