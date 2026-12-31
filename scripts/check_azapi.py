@@ -1,18 +1,24 @@
 """Review real plans of azapi, made by Terraform without an Azure account.
 
-Usage: check_azapi.py. It writes a state file as if the resources already existed and asks for
-a plan without reading Azure. Nothing is ever applied.
+Usage: check_azapi.py. It writes a state file as if the resources already existed. The provider
+reads a resource before it changes it, so a small server on this machine answers instead of
+Azure, with invented identities. Nothing is ever applied.
 """
 
 import json
+import base64
 import os
+import ssl
 import subprocess
 import sys
 import tempfile
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 SUBSCRIPTION = "00000000-0000-0000-0000-000000000000"
 GROUP = f"/subscriptions/{SUBSCRIPTION}/resourceGroups/rg"
+API, IDENTITY = 18443, 18080
 CONFIG = """
 terraform {
   required_providers {
@@ -20,9 +26,13 @@ terraform {
   }
 }
 provider "azapi" {
-  # Some way to sign in is required, but a plan that does not read Azure never uses it.
   use_cli = false
   use_msi = true
+  endpoint = [{
+    resource_manager_endpoint       = "https://localhost:18443/"
+    resource_manager_audience       = "https://localhost:18443/"
+    active_directory_authority_host = "https://localhost:18443/"
+  }]
 }
 """
 STORAGE = "Microsoft.Storage/storageAccounts@2023-05-01"
@@ -56,13 +66,60 @@ CASES = {
 
 
 def run(folder: Path, *command: str) -> str:
-    environment = os.environ | {"ARM_SUBSCRIPTION_ID": SUBSCRIPTION, "ARM_TENANT_ID": SUBSCRIPTION}
+    environment = os.environ | {
+        "ARM_SUBSCRIPTION_ID": SUBSCRIPTION, "ARM_TENANT_ID": SUBSCRIPTION,
+        "IDENTITY_ENDPOINT": f"http://localhost:{IDENTITY}/token", "IDENTITY_HEADER": "x",
+        "SSL_CERT_FILE": str(folder / "ca.pem") if command[1] == "plan" else ""}
+    if not environment["SSL_CERT_FILE"]:
+        del environment["SSL_CERT_FILE"]
     result = subprocess.run(command, cwd=folder, text=True, capture_output=True, timeout=180,
                             env=environment)
     if result.returncode:
         raise SystemExit(f"{' '.join(command)} failed:\n{result.stdout[-1500:]}"
                          f"{result.stderr[-3000:]}")
     return result.stdout
+
+
+class Answers(BaseHTTPRequestHandler):
+    """What the provider asks: a token for this machine, and how a resource is now."""
+
+    def do_GET(self) -> None:
+        name = self.path.partition("?")[0].rpartition("/")[2]
+        if name == "token":
+            claims = base64.urlsafe_b64encode(json.dumps(
+                {"tid": SUBSCRIPTION, "oid": SUBSCRIPTION}).encode()).decode().rstrip("=")
+            self.answer(200, {"access_token": f"e30.{claims}.x", "expires_on": "4102444800",
+                              "resource": "x", "token_type": "Bearer"})
+        elif name in CASES and CASES[name][1] is not None:
+            kind, body = CASES[name][0].partition("@")[0], CASES[name][1]
+            self.answer(200, {"id": f"{GROUP}/providers/{kind}/{name}", "name": name,
+                              "type": kind, "location": "eastus"} | body)
+        else:
+            self.answer(404, {"error": {"code": "ResourceNotFound", "message": "Not found."}})
+
+    def answer(self, status: int, content: dict) -> None:
+        body = json.dumps(content).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_: object) -> None:
+        pass
+
+
+def serve(folder: Path) -> None:
+    run(folder, "openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+        "-keyout", "key.pem", "-out", "ca.pem", "-subj", "/CN=localhost",
+        "-addext", "subjectAltName=DNS:localhost")
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(folder / "ca.pem", folder / "key.pem")
+    for port in (API, IDENTITY):
+        server = HTTPServer(("127.0.0.1", port), Answers)
+        if port == API:
+            server.socket = context.wrap_socket(server.socket, server_side=True)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
 
 
 def dynamic(value: object) -> object:
@@ -111,6 +168,7 @@ def main() -> None:
         schema = provider["resource_schemas"]["azapi_resource"]
         (folder / "terraform.tfstate").write_text(json.dumps(
             state(schema["version"], list(schema["block"]["attributes"]))), encoding="utf-8")
+        serve(folder)
         run(folder, "terraform", "plan", "-refresh=false", "-lock=false", "-input=false",
             "-no-color", "-out=tfplan")
         (folder / "plan.json").write_text(
