@@ -117,6 +117,18 @@ See the [rules](docs/risk-assessment.md).
 `--fail-on` turns that level into a pipeline gate. A [policy file](docs/policy.md) adds
 rules that always block and exceptions with a reason and an expiry date.
 
+## GitHub Action
+
+```yaml
+- uses: AndesOps/andesops@v0.1.0-alpha.5
+  with:
+    plan: plan.json
+    fail-on: high
+```
+
+Writes the review as a comment in the pull request and updates it on every run. See the
+[complete workflow and its permissions](docs/github-action.md).
+
 ## Package distribution (alpha)
 
 Alpha versions are published as

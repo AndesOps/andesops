@@ -20,3 +20,30 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - run: ruff check src
       - run: mypy src
+
+  action:
+    name: GitHub Action
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: advisory
+        uses: ./
+        with:
+          plan: tests/fixtures/azurerm/rename.plan.json
+          comment: 'false'
+      - id: gate
+        continue-on-error: true
+        uses: ./
+        with:
+          plan: tests/fixtures/azurerm/rename.plan.json
+          fail-on: high
+          comment: 'false'
+      - name: Check the results
+        env:
+          RESULTS: >-
+            ${{ steps.advisory.outputs.attention }} ${{ steps.advisory.outputs.decision }}
+            ${{ steps.gate.outcome }} ${{ steps.gate.outputs.decision }}
+        run: test "$RESULTS" = "high advisory failure blocked_by_policy"
