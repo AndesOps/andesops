@@ -9,7 +9,7 @@ from andesops.plan import Plan
 # Read/no-op operations and state-only moves are not impact seeds.
 IMPACT_OPERATIONS = frozenset({
     "create", "update", "delete", "replace-delete-first", "replace-create-first",
-    "forget", "create-then-forget",
+    "forget", "create-then-forget", "forget-then-create",
 })
 MAX_IMPACT_SEEDS = 1_000
 MAX_IMPACT_PAIRS = 10_000

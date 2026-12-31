@@ -28,12 +28,14 @@ ACTIONS = {
     ("create", "delete"): "replace-create-first",
     ("forget",): "forget",
     ("create", "forget"): "create-then-forget",
+    # OpenTofu writes this one for a resource that must not be destroyed.
+    ("forget", "create"): "forget-then-create",
 }
 
 
 # The resource exists afterwards, so its new settings matter.
 KEPT = frozenset({"create", "update", "replace-delete-first", "replace-create-first",
-                  "create-then-forget"})
+                  "create-then-forget", "forget-then-create"})
 
 
 class PlanError(Exception):
@@ -66,6 +68,8 @@ class Plan:
     unsupported: bool
     dependency_graph: DependencyGraph | None = None
     timestamp: str | None = None
+    # Whether completeness was assumed, because OpenTofu does not record it.
+    assumed_complete: bool = False
 
 
 def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -123,7 +127,9 @@ def _valid_address(value: object) -> bool:
     )
 
 
-def parse_plan(raw: object, *, include_dependencies: bool = False) -> Plan:
+def parse_plan(
+    raw: object, *, include_dependencies: bool = False, opentofu: bool = False,
+) -> Plan:
     if not isinstance(raw, dict):
         raise PlanError("Expected a JSON plan object.")
     version = raw.get("format_version")
@@ -138,6 +144,10 @@ def parse_plan(raw: object, *, include_dependencies: bool = False) -> Plan:
         errored, bool
     ):
         raise PlanError("Invalid plan status fields.")
+    # Any plan that states its own completeness is believed.
+    assumed = opentofu and complete is None
+    if assumed:
+        complete = True
     entries = raw.get("resource_changes", [])
     if not isinstance(entries, list):
         raise PlanError("Invalid resource_changes.")
@@ -184,10 +194,13 @@ def parse_plan(raw: object, *, include_dependencies: bool = False) -> Plan:
     graph = build_graph(raw, normalized) if include_dependencies else None
     timestamp = raw.get("timestamp")
     return Plan(normalized, complete, errored, unsupported, graph,
-                timestamp if isinstance(timestamp, str) and len(timestamp) <= 40 else None)
+                timestamp if isinstance(timestamp, str) and len(timestamp) <= 40 else None,
+                assumed)
 
 
-def load_plan(path: Path, *, include_dependencies: bool = False) -> Plan:
+def load_plan(
+    path: Path, *, include_dependencies: bool = False, opentofu: bool = False,
+) -> Plan:
     try:
         with path.open("rb") as source:
             raw = source.read(MAX_PLAN_BYTES + 1)
@@ -198,7 +211,7 @@ def load_plan(path: Path, *, include_dependencies: bool = False) -> Plan:
             object_pairs_hook=_unique_object,
             parse_constant=_reject_constant,
         )
-        return parse_plan(data, include_dependencies=include_dependencies)
+        return parse_plan(data, include_dependencies=include_dependencies, opentofu=opentofu)
     except (OSError, UnicodeError, ValueError, RecursionError):
         # Never print original exceptions: they can expose paths or plan content.
         raise PlanError("Unable to read or parse the plan.") from None

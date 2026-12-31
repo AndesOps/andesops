@@ -16,11 +16,11 @@ MAX_POLICY_BYTES = 256 * 1024
 MAX_RULES = 200
 MAX_PATTERNS = 100
 OPERATIONS = {
-    "create": frozenset({"create", "create-then-forget"}),
+    "create": frozenset({"create", "create-then-forget", "forget-then-create"}),
     "update": frozenset({"update"}),
     "delete": frozenset({"delete"}),
     "replace": frozenset({"replace-delete-first", "replace-create-first"}),
-    "forget": frozenset({"forget", "create-then-forget"}),
+    "forget": frozenset({"forget", "create-then-forget", "forget-then-create"}),
 }
 
 

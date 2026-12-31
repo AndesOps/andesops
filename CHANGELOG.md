@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Read plans made by OpenTofu with `--opentofu`, because it does not record whether a plan is
+  complete. Recognize its `forget, then create` operation. Reports say how the completeness is
+  known (`plan_completeness`).
 - Explain why each rule matters and what to do, and rewrite the README and contribution guide.
 - Say when a network control acts on a critical resource, such as a security rule on the subnet
   that its group protects.

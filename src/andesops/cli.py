@@ -33,6 +33,9 @@ def main(argv: list[str] | None = None) -> int:
                       help="Output format; text and markdown imply --risk.")
     scan.add_argument("--policy", type=Path,
                       help="TOML file with what is critical and what blocks; implies --risk.")
+    scan.add_argument("--opentofu", action="store_true",
+                      help="The plan was made by OpenTofu without -target or -exclude; "
+                           "OpenTofu does not record whether a plan is complete.")
     args = parser.parse_args(argv)
     try:
         policy = load_policy(args.policy) if args.policy is not None else None
@@ -42,7 +45,8 @@ def main(argv: list[str] | None = None) -> int:
             stricter = "medium" if "medium" in (args.fail_on, base.fail_on) else "high"
             policy = replace(base, fail_on=stricter)
         risk = args.risk or policy is not None or args.format != "json"
-        plan = load_plan(args.plan, include_dependencies=args.dependencies or args.impact or risk)
+        plan = load_plan(args.plan, include_dependencies=args.dependencies or args.impact or risk,
+                         opentofu=args.opentofu)
     except (PlanError, PolicyError) as error:
         print(f"AndesOps: {error}", file=sys.stderr)
         return 3
