@@ -339,3 +339,67 @@ Azure restarts a virtual machine or a database server to give it another size, e
 Its connections are cut while it restarts.
 
 **Check:** Choose a moment when a short interruption is acceptable.
+
+## Microsoft Entra ID: who can sign in
+
+### AO-ENTRA-001
+
+**An administrator role is granted** · high
+
+Whoever has it, or whoever enters with that account, can change who has access to everything. It
+is medium for roles with less reach.
+
+**Check:** Use a role with less power, or make it available only on request.
+
+### AO-ENTRA-002
+
+**An application receives a very broad permission** · high
+
+An application has no second factor and nobody watches it. If its secret leaks, the permission
+goes with it.
+
+**Check:** Grant a permission with less reach, and confirm who owns the application.
+
+### AO-ENTRA-003
+
+**Signing in is less protected** · high
+
+A policy that asked for a second factor, or that blocked some places, does it less or no longer.
+Stolen passwords become more useful.
+
+**Check:** Confirm who will sign in with less protection, and for how long.
+
+### AO-ENTRA-004
+
+**A policy can lock everyone out** · high
+
+It blocks all the users in all the applications, and that includes the administrators who would
+have to correct it.
+
+**Check:** Leave out an emergency account, and try it first in report-only mode.
+
+### AO-ENTRA-005
+
+**Something stops being able to sign in** · high
+
+An application, a group or a credential disappears or is disabled. A new one with the same name
+is not the same: it has another identifier, and it does not recover the access.
+
+**Check:** Confirm who signs in with it, and whether a replacement is ready.
+
+### AO-ENTRA-006
+
+**Access changes** · medium
+
+A person, a group or an application gains or loses access to something that already exists.
+
+**Check:** Confirm with the owner who gains or loses access.
+
+### AO-ENTRA-007
+
+**An application or a group opens more** · medium
+
+More people or organizations can use it, it accepts a weaker way of signing in, or it can send
+its codes to an address that is not safe.
+
+**Check:** Confirm that the wider or weaker access is intended.

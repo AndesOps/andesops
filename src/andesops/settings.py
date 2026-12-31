@@ -12,7 +12,7 @@ import re
 from collections.abc import Iterator
 from typing import Any
 
-from andesops import azure, capacity, exposure, protection
+from andesops import azure, capacity, entra, exposure, protection
 from andesops.evidence import (
     Resource,
     Setting,
@@ -28,7 +28,7 @@ from andesops.evidence import (
     values,
     weak_settings,
 )
-from andesops.exposure import is_wide, network
+from andesops.exposure import covers, is_wide
 
 
 def _public(value: object) -> bool | None:
@@ -259,23 +259,6 @@ def _database_firewall(item: Resource) -> Iterator[Signal]:
                      "Opens the service to all of Azure, including other customers.")
 
 
-def _covers(after: list[str], before: list[str]) -> bool | None:
-    """Whether every address of `before` is still in `after`; None if one is not valid."""
-    if set(before) <= set(after):
-        return True
-    old, new = [network(item) for item in before], [network(item) for item in after]
-    if None in old or None in new:
-        return None
-    v4 = list(ipaddress.collapse_addresses(
-        net for net in new if isinstance(net, ipaddress.IPv4Network)))
-    v6 = list(ipaddress.collapse_addresses(
-        net for net in new if isinstance(net, ipaddress.IPv6Network)))
-    return all(
-        any(net.subnet_of(parent) for parent in v4) if isinstance(net, ipaddress.IPv4Network)
-        else any(net.subnet_of(parent) for parent in v6)
-        for net in old if net is not None)
-
-
 def _address_space(item: Resource) -> Iterator[Signal]:
     path = {"azurerm_virtual_network": "address_space",
             "azurerm_subnet": "address_prefixes"}.get(item.kind)
@@ -283,7 +266,7 @@ def _address_space(item: Resource) -> Iterator[Signal]:
         return
     if before := strings(item.before, path):
         kept = (None if is_unknown(item.unknown, path)
-                else _covers(strings(item.after, path), before))
+                else covers(strings(item.after, path), before))
         if kept is None:
             yield unclear("AO-AZURE-109", "Whether it keeps its address ranges")
         elif not kept:
@@ -326,7 +309,7 @@ def _broad_role(item: Resource) -> Iterator[Signal]:
 
 
 def _identity(item: Resource) -> Iterator[Signal]:
-    if item.new or not item.kind.startswith("azurerm_"):
+    if item.new:
         return
 
     def types(value: dict[str, Any]) -> set[str]:
@@ -356,10 +339,11 @@ _CHECKS = (exposure.signals, _settings, _firewall, _database_firewall, _address_
 def weakened(kind: str, change: dict[str, Any]) -> tuple[Signal, ...]:
     """Signals for one resource that will exist afterwards, without repeating any."""
     after = change.get("after")
-    if not kind.startswith("azurerm_") or not isinstance(after, dict):
+    checks = {"azurerm": _CHECKS, "azuread": (entra.signals,)}.get(kind.partition("_")[0])
+    if checks is None or not isinstance(after, dict):
         return ()
     before, unknown = change.get("before"), change.get("after_unknown")
     item = Resource(kind, before if isinstance(before, dict) else {}, after,
                      unknown if isinstance(unknown, dict) else {}, not isinstance(before, dict))
     # Several settings can share a sentence, such as two kinds of keys in one resource.
-    return tuple(dict.fromkeys(signal for check in _CHECKS for signal in check(item)))
+    return tuple(dict.fromkeys(signal for check in checks for signal in check(item)))

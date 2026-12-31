@@ -300,6 +300,17 @@ class CriticalTests(unittest.TestCase):
         self.assertTrue(self.reached(route, [(route, group), ("cdn_frontdoor_origin.o", group),
                                              ("cdn_frontdoor_origin.o", "linux_web_app.shop")]))
 
+    def test_identities(self):
+        same, changed = ("no-op", {"x": 1, "tags": {}}), ("create", {"x": 1})
+        for control, target, expected in (
+            ("azuread_group_member.m", "azuread_group.shop", True),
+            ("azuread_application_password.p", "azuread_application.shop", True),
+            ("azuread_group_member.m", "azuread_group.other", False),
+        ):
+            with self.subTest(control=control, target=target):
+                found = self.acts({control: changed, target: same}, [(control, target)])
+                self.assertEqual(bool(found[control]), expected)
+
     def test_a_plan_too_large_to_follow_says_so(self):
         changes = {"azurerm_route.r": ("update", {"x": 2, "tags": {}}),
                    "azurerm_route_table.t": ("no-op", {"x": 1, "tags": {}}),
@@ -310,10 +321,11 @@ class CriticalTests(unittest.TestCase):
 
     def test_control_types_exist_in_the_provider(self):
         types = set((ROOT / "tests/fixtures/azurerm/types.txt").read_text().split())
+        entra = set((ROOT / "tests/fixtures/azuread-types.txt").read_text().split())
         used = {name for table in (reach.PARTS, reach.JOINS, reach.MEMBERS)
                 for kind, targets in table.items() for name in (kind, *targets)}
         used |= reach.POINTERS | reach._NOT_POINTED
-        known = types | {f"azurerm_{name}" for name in types}
+        known = types | {f"azurerm_{name}" for name in types} | entra
         self.assertEqual(used - known, set())
 
     def test_a_policy_without_blocking_rules_is_advisory(self):

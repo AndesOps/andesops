@@ -42,3 +42,33 @@ jobs:
           tofu_wrapper: false
       - run: python -m pip install --no-deps -e .
       - run: python scripts/check_opentofu.py
+
+  schema:
+    name: Provider attributes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.10.5'
+          terraform_wrapper: false
+      - name: Read the schema of the providers, without an account
+        run: |
+          mkdir "$RUNNER_TEMP/schema" && cd "$RUNNER_TEMP/schema"
+          cat > main.tf <<'EOF'
+          terraform {
+            required_providers {
+              azurerm = { source = "hashicorp/azurerm", version = "5.16.0" }
+              azuread = { source = "hashicorp/azuread", version = "3.10.0" }
+            }
+          }
+          EOF
+          terraform init -input=false
+          terraform providers schema -json > schema.json
+      - run: python scripts/check_provider_schema.py "$RUNNER_TEMP/schema/schema.json"
