@@ -4,7 +4,7 @@ import re
 from typing import Any
 
 from andesops.risk import LEVELS
-from andesops.text import DECISIONS, LABELS, count_of, details, name_of, notes
+from andesops.text import DECISIONS, LABELS, adjustments, count_of, details, name_of, notes
 
 ICONS = {"high": "🔴", "medium": "🟠", "low": "⚪"}
 
@@ -60,6 +60,7 @@ def _policy(report: dict[str, Any]) -> list[str]:
         lines.append(f"- {count} at or above the {policy['fail_on']} threshold")
     lines += [f"- Accepted by {code(item['rule'])}: {code(name_of(item))}"
               for item in policy["accepted"]]
+    lines += [f"- Adjusted by {code(name)}: {text}" for name, text in adjustments(policy)]
     lines += [f"- Exception {code(name)} is not active: it expired or the plan has no date"
               for name in policy["inactive_exceptions"]]
     lines += [f"- Critical rule {code(name)} matches no resource in this plan"

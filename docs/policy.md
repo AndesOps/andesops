@@ -10,13 +10,15 @@
 | `[[critical]]` | Resources that must not fail; their changes need more attention |
 | `[[deny]]` | Always block matching changes, whatever their attention |
 | `[[accept]]` | Let matching changes pass `fail_on` until a date |
+| `[[adjust]]` | Raise or lower the attention of some rules |
 
 ## Rules
 
 Every rule needs a `name`. All the conditions in a rule must match:
 
 - `operations`: any of `create`, `update`, `delete`, `replace`, `forget`.
-- `types`: resource types, such as `azurerm_mssql_*`.
+- `types`: resource types, such as `azurerm_mssql_*`. Except in exceptions, they also match the
+  [azapi](risk-assessment.md#resources-of-azapi) resources with the same meaning.
 - `addresses`: resource addresses, such as `module.production.*`.
 
 `*` matches any text, including dots and brackets; every other character is literal. A deny
@@ -58,6 +60,39 @@ be wrong; this is normal if the plan belongs to another environment.
 Critical and deny rules also match the address that a resource had before a `moved` block.
 Exceptions match only the current one.
 
+## Adjust the rules
+
+The attention of each rule is a starting point for any team. Change it where yours knows better:
+
+```toml
+[[adjust]]
+name = "Development can use passwords"
+rules = ["AO-AZURE-106", "AO-AZURE-111"]
+addresses = ["module.development.*"]
+attention = "low"
+reason = "It has no real data and is not reachable from the internet."
+
+[[adjust]]
+name = "Nobody opens production"
+rules = ["AO-AZURE-102"]
+addresses = ["module.production.*"]
+attention = "high"
+reason = "Agreed with the security team."
+```
+
+- `rules` and `reason` are required. Write the complete [identifiers](rules.md): one that does
+  not exist is an error, so that a typing mistake is never silent.
+- Without `operations`, `types` or `addresses`, it applies to every change.
+- If several match, the highest attention counts, in any order.
+- **Nothing is hidden.** The review keeps the reason and adds, for example, `Adjusted by
+  "Development can use passwords": AO-AZURE-106 is low instead of medium in 1 change`.
+- A change can have several reasons, and the highest one decides. Lowering `AO-AZURE-001` does
+  not lower `AO-RISK-003`, which also reports the deletion.
+- Deny rules do not use the attention, so they still block. `AO-RISK-009` cannot be adjusted:
+  change the `[[critical]]` rule instead.
+
+Use an adjustment for what is always true, and an exception for one change with an end date.
+
 ## Exceptions
 
 An exception also needs `operations`, `addresses`, a `reason` and an `expires` date, so that
@@ -78,6 +113,7 @@ without any effect, returns exit code 3.
 | `above_threshold` | Changes that reach `fail_on` without an active exception |
 | `accepted` | Changes that reach `fail_on` and the exception that covers them |
 | `inactive_exceptions` | Exceptions that expired, or that a plan without a time cannot use |
+| `adjusted` | Reasons whose attention the team changed, with the usual one |
 | `critical` | Changes of critical resources and the rule that marks them |
 | `unmatched_critical` | Critical rules that match no resource in the plan |
 

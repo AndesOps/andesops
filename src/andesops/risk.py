@@ -1,7 +1,7 @@
 """Deterministic review priority from plan evidence, never an outage probability."""
 
 from collections import Counter, defaultdict
-from collections.abc import Iterator, Set
+from collections.abc import Callable, Iterator, Set
 from dataclasses import dataclass
 
 from andesops import azapi, azure, entra
@@ -245,6 +245,7 @@ def _critical(
 
 def assess(
     plan: Plan, impact: ImpactReport, critical: Set[int] = frozenset(),
+    adjust: Callable[[Change, Signal], Signal] = lambda change, signal: signal,
 ) -> RiskReport:
     """Assess every managed change, including those beyond the impact budgets."""
     changes = {change.index: change for change in plan.changes}
@@ -274,15 +275,16 @@ def assess(
         # A replacement says more than the restart that a new size needs.
         weakened = [item for item in change.weakened if not (
             item.rule_id == "AO-AZURE-120" and change.operation in DESTRUCTIVE)]
-        signals = [_general(change, found), *weakened,
-                   *_azure(change, targets[change.index])]
+        signals = [adjust(change, signal) for signal in (
+            _general(change, found), *weakened, *_azure(change, targets[change.index]))]
         signals += list(_critical(
             change, seeds.get(change.index), signals, critical, changes, reach))
         # The sort is stable: at equal attention, a specific rule explains more.
         signals.sort(key=lambda item: (
             LEVELS.index(item.attention), item.rule_id.startswith("AO-RISK")))
         if len(signals) > 1:
-            signals = [item for item in signals if item.attention != "low"]
+            # What the team lowered stays in the review.
+            signals = [item for item in signals if item.attention != "low" or item.adjusted_by]
         assessments.append(Assessment(
             change.index, change.operation, tuple(signals),
             found.direct if found else None,

@@ -24,6 +24,11 @@ expires = 2026-12-31
 """
 
 
+def adjust(attention, rules, extra="", name="ours"):
+    return (f'\n[[adjust]]\nname = "{name}"\nreason = "r"\nattention = "{attention}"\n'
+            f"rules = {json.dumps(rules)}\n{extra}")
+
+
 class PolicyTests(unittest.TestCase):
     def scan(self, policy, *args, plan=None):
         with tempfile.TemporaryDirectory() as directory:
@@ -35,6 +40,75 @@ class PolicyTests(unittest.TestCase):
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(error):
                 code = main(["scan", "--plan", str(source), "--policy", str(path), *args])
         return code, json.loads(out.getvalue()) if out.getvalue() else error.getvalue()
+
+    def signals(self, report, address=VNET):
+        return {signal["rule_id"]: signal for item in report["risk_assessment"]["changes"]
+                if item["address"] == address for signal in item["signals"]}
+
+    def test_adjusting_a_rule(self):
+        lower = 'version = 1\nfail_on = "high"' + adjust("low", ["AO-RISK-001"])
+        code, report = self.scan(lower, "--include-addresses")
+        self.assertEqual((code, report["policy"]["above_threshold"]), (0, []))
+        signal = self.signals(report)["AO-RISK-001"]
+        self.assertEqual((signal["attention"], signal["adjusted_from"], signal["adjusted_by"]),
+                         ("low", "high", "ours"))
+        self.assertEqual({(item["rule"], item["rule_id"], item["usual_attention"],
+                           item["attention"]) for item in report["policy"]["adjusted"]},
+                         {("ours", "AO-RISK-001", "high", "low")})
+
+        only = f"addresses = [\"{VNET}\"]"
+        code, report = self.scan('version = 1\nfail_on = "high"' + adjust(
+            "medium", ["AO-RISK-001"], only), "--include-addresses")
+        self.assertEqual(code, 2)
+        self.assertEqual(len(report["policy"]["adjusted"]), 1)
+        self.assertIsNone(self.signals(report, 'azurerm_subnet.lab["app"]')[
+            "AO-RISK-001"]["adjusted_from"])
+
+    def test_the_highest_adjustment_counts(self):
+        rules = [adjust("low", ["AO-RISK-001"]), adjust("medium", ["AO-RISK-001"], name="b")]
+        for order in (rules, rules[::-1]):
+            report = self.scan("version = 1" + "".join(order), "--include-addresses")[1]
+            self.assertEqual(self.signals(report)["AO-RISK-001"]["adjusted_by"], "b")
+
+    def test_an_adjustment_never_hides_what_is_critical_or_denied(self):
+        policy = ("version = 1" + adjust("low", ["AO-RISK-001", "AO-RISK-003"])
+                  + f'\n[[critical]]\nname = "c"\naddresses = ["{VNET}"]')
+        report = self.scan(policy, "--include-addresses")[1]
+        self.assertIn(self.signals(report)["AO-RISK-009"]["attention"], ("medium", "high"))
+        policy = ("version = 1" + adjust("low", ["AO-RISK-001"])
+                  + f'\n[[deny]]\nname = "d"\naddresses = ["{VNET}"]')
+        self.assertEqual(self.scan(policy)[0], 2)
+
+    def test_adjustments_are_written_in_the_review(self):
+        for output in ("text", "markdown"):
+            with self.subTest(output=output), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "andesops.toml"
+                path.write_text("version = 1" + adjust("low", ["AO-RISK-001"]))
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    main(["scan", "--plan", str(RENAME), "--policy", str(path),
+                          "--format", output])
+                self.assertRegex(out.getvalue(),
+                                 "Adjusted by .ours.: AO-RISK-001 is low instead of high in ")
+
+    def test_invalid_adjustments(self):
+        for policy in (
+            adjust("none", ["AO-RISK-001"]), adjust("low", ["AO-RISK-009"]),
+            adjust("low", ["AO-AZURE-999"]), adjust("low", []), adjust("low", ["AO-*"]),
+            adjust("low", ["AO-RISK-001"]).replace('reason = "r"', ""),
+            adjust("low", ["AO-RISK-001"], "expires = 2027-01-01"),
+        ):
+            with self.subTest(policy=policy):
+                self.assertEqual(self.scan("version = 1" + policy)[0], 3)
+
+    def test_types_include_the_equivalent_of_azapi(self):
+        plan = {"format_version": "1.2", "complete": True, "resource_changes": [{
+            "address": "azapi_resource.db", "mode": "managed", "change": {
+                "actions": ["delete"], "after": None, "before": {
+                    "type": "Microsoft.Sql/servers/databases@2023-08-01", "body": {}}}}]}
+        for types, code in (("azurerm_mssql_*", 2), ("azapi_*", 2), ("azurerm_storage_*", 0)):
+            policy = f'version = 1\n[[deny]]\nname = "d"\ntypes = ["{types}"]'
+            self.assertEqual(self.scan(policy, plan=plan)[0], code)
 
     def test_threshold_blocks_and_exceptions_are_narrow(self):
         code, report = self.scan('version = 1\nfail_on = "high"')

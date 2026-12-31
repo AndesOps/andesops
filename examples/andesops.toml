@@ -23,3 +23,11 @@ operations = ["replace"]
 addresses = ["azurerm_virtual_network.lab", "azurerm_subnet.lab[*]"]
 reason = "The lab network is empty and is recreated on purpose."
 expires = 2027-01-31
+
+# Change how much attention a rule needs here. The review always shows what was adjusted.
+[[adjust]]
+name = "Development can use passwords"
+rules = ["AO-AZURE-106", "AO-AZURE-111"]
+addresses = ["module.development.*"]
+attention = "low"
+reason = "It has no real data and is not reachable from the internet."

@@ -75,7 +75,7 @@ explains each step. To check the download first, see [how to verify a release](d
 | **What depends on it?** | References across modules, `count`, `for_each`, moved resources and the prior state in the plan |
 | **What does it mean in Azure?** | Lost data, open ports, public access, weaker encryption, shorter backups, smaller sizes and deleted protections. See the [coverage](docs/azure-coverage.md) |
 | **Who can get in?** | Administrator roles, permissions of applications and weaker sign-in policies in Microsoft Entra ID, formerly Azure AD. See the [rules](docs/risk-assessment.md#microsoft-entra-id-rules) |
-| **Is it critical for us?** | A [policy file](docs/policy.md) says what must not fail, what is always blocked and which exceptions are accepted until a date |
+| **Is it critical for us?** | A [policy file](docs/policy.md) says what must not fail, what is always blocked, how much each rule matters and which exceptions are accepted until a date |
 
 ### The three levels
 
@@ -156,7 +156,7 @@ OpenTofu 1.12 and 1.13, without a cloud provider.
 | --- | --- |
 | [Rules](docs/rules.md) | Why each rule matters and what to do |
 | [Review attention](docs/risk-assessment.md) | How the level is decided, exact conditions and report fields |
-| [Policy](docs/policy.md) | Critical resources, blocking rules and exceptions |
+| [Policy](docs/policy.md) | Critical resources, blocking rules, adjustments and exceptions |
 | [Azure coverage](docs/azure-coverage.md) | Which resource types are recognized |
 | [Dependencies](docs/dependency-graph.md) and [impact](docs/impact-analysis.md) | What is followed, limits and report fields |
 | [Releases](docs/releases.md) | Verify and install a version |
