@@ -35,14 +35,15 @@ says that SSH opens to the internet, not from which addresses.
 | Rule | Attention | Condition |
 | --- | --- | --- |
 | `AO-AZURE-001` | high | A type that can hold persistent data is deleted or replaced |
-| `AO-AZURE-002` | high | A network, routing or DNS rule is deleted while its target remains |
+| `AO-AZURE-002` | high | A network, routing or DNS rule is deleted while its target remains, or a service that carries traffic is deleted or replaced |
 | `AO-AZURE-003` | medium | Such a rule is added to something that may be in use, or updated |
-| `AO-AZURE-004` | medium | An access grant is deleted or replaced |
+| `AO-AZURE-004` | medium | An access grant or a managed identity is deleted or replaced |
 | `AO-AZURE-005` | medium | Access is updated, or granted on something that may be in use |
 | `AO-AZURE-006` | high | A management lock is deleted or replaced |
+| `AO-AZURE-118` | high | A backup, replica or protection of another resource is deleted; medium for alerts, audits and policy assignments |
 
-The [curated type lists](../src/andesops/azure.py) are intentionally small, and every type
-was checked against the azurerm 5.16.0 schema. Other types use the general rules only. The
+Every type of azurerm 5.16.0 was reviewed, and only those with a clear role are listed. See
+the [coverage](azure-coverage.md). Other types use the general rules only. The
 target of a rule is what it depends on, except resource groups. If no target is observed,
 AndesOps assumes that it exists and is in use. When a rule is added or deleted together
 with its target, the Azure rule does not apply.

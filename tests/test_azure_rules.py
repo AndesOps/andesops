@@ -1,12 +1,14 @@
 import json
 import unittest
+from pathlib import Path
 
-from andesops import azure
+from andesops import azure, protection, settings
 from andesops.analysis import analyze
 from andesops.plan import parse_plan
 from andesops.risk import RECOMMENDATIONS
 from andesops.text import render
 
+FIXTURES = Path(__file__).parent / "fixtures" / "azurerm"
 REPLACE = ["delete", "create"]
 ASSOCIATION = "azurerm_subnet_network_security_group_association"
 
@@ -39,6 +41,71 @@ class AzureRuleTests(unittest.TestCase):
         self.assertFalse(azure.TRAFFIC_SETTINGS & azure.ACCESS)
         for kind in azure.PERSISTENT_DATA | azure.TRAFFIC_SETTINGS | azure.ACCESS:
             self.assertRegex(kind, r"^azurerm_[a-z0-9_]+$")
+
+    def test_every_listed_type_exists_in_the_provider(self):
+        # The names of all the types in the schema of azurerm 5.16.0.
+        known = set((FIXTURES / "types.txt").read_text().split())
+        self.assertEqual(len(known), 1115)
+        listed = set().union(*(value for name, value in vars(azure).items()
+                               if name.isupper() and isinstance(value, frozenset)))
+        listed |= azure.DEFAULT_ACTIONS.keys() | azure.ALLOWED_ADDRESSES.keys()
+        for table in (settings.SETTINGS, protection.SETTINGS, protection.COMPARISONS):
+            listed |= {kind for item in table for kind in item.kinds}
+        self.assertEqual(listed - known, set())
+
+    def test_each_type_has_one_role(self):
+        roles = (azure.PERSISTENT_DATA, azure.TRAFFIC_CONTROL, azure.TRAFFIC_SERVICES,
+                 azure.ACCESS, azure.IDENTITIES, azure.PROTECTION, azure.OVERSIGHT,
+                 {azure.DELETION_LOCK, azure.RESOURCE_GROUP})
+        self.assertEqual(sum(map(len, roles)), len(set().union(*roles)))
+
+    def test_documented_coverage_matches_the_lists(self):
+        text = (Path(__file__).parents[1] / "docs" / "azure-coverage.md").read_text()
+        for label, role in (
+            ("Data", azure.PERSISTENT_DATA), ("Network rules", azure.TRAFFIC_CONTROL),
+            ("Network services", azure.TRAFFIC_SERVICES), ("Access", azure.ACCESS),
+            ("Identities", azure.IDENTITIES), ("Protection", azure.PROTECTION),
+            ("Oversight", azure.OVERSIGHT),
+        ):
+            self.assertIn(f"| {label} | {len(role)} |", text)
+
+    def test_services_that_carry_traffic(self):
+        address, subnet = "azurerm_public_ip.a", "azurerm_subnet.s"
+        for actions in (["delete"], REPLACE):
+            self.assertEqual(rules({address: actions})[address],
+                             ("high", ["AO-AZURE-002", "AO-RISK-003"]))
+        self.assertEqual(rules({address: ["create"]})[address], ("low", ["AO-RISK-008"]))
+        firewall = "azurerm_firewall.f"
+        self.assertEqual(rules({firewall: ["delete"], subnet: ["delete"]},
+                               [(firewall, subnet)])[firewall], ("medium", ["AO-RISK-003"]))
+
+    def test_private_endpoint_belongs_to_its_service(self):
+        address, subnet = "azurerm_private_endpoint.a", "azurerm_subnet.s"
+        service = "azurerm_search_service.v"
+        links = [(address, subnet), (address, service)]
+        self.assertEqual(rules({address: ["delete"], subnet: ["no-op"], service: ["delete"]},
+                               links)[address], ("medium", ["AO-RISK-003"]))
+        self.assertEqual(rules({address: ["delete"], subnet: ["no-op"], service: ["no-op"]},
+                               links)[address], ("high", ["AO-AZURE-002", "AO-RISK-003"]))
+
+    def test_lost_protection_oversight_and_identities(self):
+        for kind, rule, attention in (
+            ("backup_protected_vm", "118", "high"),
+            ("data_protection_backup_instance_disk", "118", "high"),
+            ("firewall_policy", "118", "high"),
+            ("monitor_metric_alert", "118", "medium"),
+            ("subscription_policy_assignment", "118", "medium"),
+            ("user_assigned_identity", "004", "medium"),
+        ):
+            address = f"azurerm_{kind}.a"
+            with self.subTest(kind=kind):
+                self.assertEqual(rules({address: ["delete"]})[address],
+                                 (attention, [f"AO-AZURE-{rule}", "AO-RISK-003"]))
+                self.assertEqual(rules({address: ["create"]})[address], ("low", ["AO-RISK-008"]))
+        target = "azurerm_linux_virtual_machine.v"
+        alert = "azurerm_monitor_metric_alert.a"
+        self.assertEqual(rules({alert: ["delete"], target: ["delete"]}, [(alert, target)])[alert],
+                         ("medium", ["AO-RISK-003"]))
 
     def test_losing_data_is_high_without_dependents(self):
         for actions in (["delete"], REPLACE, ["create", "delete"]):
@@ -92,7 +159,8 @@ class AzureRuleTests(unittest.TestCase):
 
     def test_every_notable_signal_has_a_recommendation(self):
         for kind in ("mssql_database", "network_security_rule", "role_assignment",
-                     "management_lock", "subnet"):
+                     "management_lock", "subnet", "public_ip", "user_assigned_identity",
+                     "backup_protected_vm", "monitor_metric_alert"):
             for actions in (["delete"], REPLACE, ["update"], ["create"], ["forget"]):
                 for item in scan({f"azurerm_{kind}.a": actions})["risk_assessment"]["changes"]:
                     for signal in item["signals"]:
