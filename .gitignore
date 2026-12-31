@@ -22,3 +22,4 @@ plan.json
 .env.*
 
 !tests/fixtures/synthetic.plan.json
+!tests/fixtures/dependencies.plan.json
