@@ -1,0 +1,1265 @@
+{
+ "complete": true,
+ "configuration": {
+  "root_module": {
+   "resources": [
+    {
+     "address": "azurerm_backup_policy_vm.daily",
+     "expressions": {
+      "backup": [
+       {
+        "frequency": {
+         "constant_value": "Daily"
+        },
+        "time": {
+         "constant_value": "23:00"
+        }
+       }
+      ],
+      "name": {
+       "constant_value": "daily"
+      },
+      "recovery_vault_name": {
+       "references": [
+        "azurerm_recovery_services_vault.vault.name",
+        "azurerm_recovery_services_vault.vault"
+       ]
+      },
+      "resource_group_name": {
+       "references": [
+        "local.rg"
+       ]
+      },
+      "retention_daily": [
+       {
+        "count": {
+         "references": [
+          "local.w"
+         ]
+        }
+       }
+      ]
+     },
+     "mode": "managed",
+     "name": "daily",
+     "provider_config_key": "azurerm",
+     "schema_version": 0,
+     "type": "azurerm_backup_policy_vm"
+    },
+    {
+     "address": "azurerm_firewall_policy.fw",
+     "expressions": {
+      "location": {
+       "references": [
+        "local.l"
+       ]
+      },
+      "name": {
+       "constant_value": "fwp-example"
+      },
+      "resource_group_name": {
+       "references": [
+        "local.rg"
+       ]
+      },
+      "threat_intelligence_mode": {
+       "references": [
+        "local.w"
+       ]
+      }
+     },
+     "mode": "managed",
+     "name": "fw",
+     "provider_config_key": "azurerm",
+     "schema_version": 0,
+     "type": "azurerm_firewall_policy"
+    },
+    {
+     "address": "azurerm_linux_web_app.app",
+     "expressions": {
+      "auth_settings": [
+       {
+        "enabled": {
+         "references": [
+          "local.w"
+         ]
+        }
+       }
+      ],
+      "location": {
+       "references": [
+        "local.l"
+       ]
+      },
+      "name": {
+       "constant_value": "app-example"
+      },
+      "resource_group_name": {
+       "references": [
+        "local.rg"
+       ]
+      },
+      "service_plan_id": {
+       "references": [
+        "azurerm_service_plan.plan.id",
+        "azurerm_service_plan.plan"
+       ]
+      },
+      "site_config": [
+       {}
+      ]
+     },
+     "mode": "managed",
+     "name": "app",
+     "provider_config_key": "azurerm",
+     "schema_version": 1,
+     "type": "azurerm_linux_web_app"
+    },
+    {
+     "address": "azurerm_log_analytics_workspace.logs",
+     "expressions": {
+      "location": {
+       "references": [
+        "local.l"
+       ]
+      },
+      "name": {
+       "constant_value": "log-example"
+      },
+      "resource_group_name": {
+       "references": [
+        "local.rg"
+       ]
+      },
+      "retention_in_days": {
+       "references": [
+        "local.w"
+       ]
+      },
+      "sku": {
+       "constant_value": "PerGB2018"
+      }
+     },
+     "mode": "managed",
+     "name": "logs",
+     "provider_config_key": "azurerm",
+     "schema_version": 3,
+     "type": "azurerm_log_analytics_workspace"
+    },
+    {
+     "address": "azurerm_monitor_diagnostic_setting.kv",
+     "expressions": {
+      "log_analytics_workspace_id": {
+       "references": [
+        "azurerm_log_analytics_workspace.logs.id",
+        "azurerm_log_analytics_workspace.logs"
+       ]
+      },
+      "name": {
+       "constant_value": "kv"
+      },
+      "target_resource_id": {
+       "references": [
+        "local.p"
+       ]
+      }
+     },
+     "mode": "managed",
+     "name": "kv",
+     "provider_config_key": "azurerm",
+     "schema_version": 0,
+     "type": "azurerm_monitor_diagnostic_setting"
+    },
+    {
+     "address": "azurerm_monitor_metric_alert.cpu",
+     "expressions": {
+      "criteria": [
+       {
+        "aggregation": {
+         "constant_value": "Average"
+        },
+        "metric_name": {
+         "constant_value": "Percentage CPU"
+        },
+        "metric_namespace": {
+         "constant_value": "Microsoft.Compute/virtualMachines"
+        },
+        "operator": {
+         "constant_value": "GreaterThan"
+        },
+        "threshold": {
+         "constant_value": 90
+        }
+       }
+      ],
+      "enabled": {
+       "references": [
+        "local.w"
+       ]
+      },
+      "name": {
+       "constant_value": "cpu"
+      },
+      "resource_group_name": {
+       "references": [
+        "local.rg"
+       ]
+      },
+      "scopes": {
+       "references": [
+        "local.p"
+       ]
+      },
+      "severity": {
+       "constant_value": 1
+      }
+     },
+     "mode": "managed",
+     "name": "cpu",
+     "provider_config_key": "azurerm",
+     "schema_version": 1,
+     "type": "azurerm_monitor_metric_alert"
+    },
+    {
+     "address": "azurerm_mssql_database.orders",
+     "expressions": {
+      "long_term_retention_policy": [
+       {
+        "weekly_retention": {
+         "references": [
+          "local.w"
+         ]
+        }
+       }
+      ],
+      "name": {
+       "constant_value": "orders"
+      },
+      "server_id": {
+       "references": [
+        "azurerm_mssql_server.sql.id",
+        "azurerm_mssql_server.sql"
+       ]
+      },
+      "short_term_retention_policy": [
+       {
+        "retention_days": {
+         "references": [
+          "local.w"
+         ]
+        }
+       }
+      ],
+      "sku_name": {
+       "constant_value": "BC_Gen5_2"
+      },
+      "storage_account_type": {
+       "references": [
+        "local.w"
+       ]
+      },
+      "zone_redundant": {
+       "references": [
+        "local.w"
+       ]
+      }
+     },
+     "mode": "managed",
+     "name": "orders",
+     "provider_config_key": "azurerm",
+     "schema_version": 1,
+     "type": "azurerm_mssql_database"
+    },
+    {
+     "address": "azurerm_mssql_server.sql",
+     "expressions": {
+      "location": {
+       "references": [
+        "local.l"
+       ]
+      },
+      "name": {
+       "constant_value": "sql-example"
+      },
+      "resource_group_name": {
+       "references": [
+        "local.rg"
+       ]
+      },
+      "version": {
+       "constant_value": "12.0"
+      }
+     },
+     "mode": "managed",
+     "name": "sql",
+     "provider_config_key": "azurerm",
+     "schema_version": 0,
+     "type": "azurerm_mssql_server"
+    },
+    {
+     "address": "azurerm_mssql_server_extended_auditing_policy.audit",
+     "expressions": {
+      "enabled": {
+       "references": [
+        "local.w"
+       ]
+      },
+      "log_monitoring_enabled": {
+       "constant_value": true
+      },
+      "server_id": {
+       "references": [
+        "azurerm_mssql_server.sql.id",
+        "azurerm_mssql_server.sql"
+       ]
+      }
+     },
+     "mode": "managed",
+     "name": "audit",
+     "provider_config_key": "azurerm",
+     "schema_version": 0,
+     "type": "azurerm_mssql_server_extended_auditing_policy"
+    },
+    {
+     "address": "azurerm_postgresql_flexible_server.pg",
+     "expressions": {
+      "backup_retention_days": {
+       "references": [
+        "local.w"
+       ]
+      },
+      "location": {
+       "references": [
+        "local.l"
+       ]
+      },
+      "name": {
+       "constant_value": "pg-example"
+      },
+      "resource_group_name": {
+       "references": [
+        "local.rg"
+       ]
+      },
+      "sku_name": {
+       "constant_value": "GP_Standard_D2s_v3"
+      },
+      "storage_mb": {
+       "constant_value": 32768
+      },
+      "version": {
+       "constant_value": "16"
+      },
+      "zone": {
+       "constant_value": "1"
+      }
+     },
+     "mode": "managed",
+     "name": "pg",
+     "provider_config_key": "azurerm",
+     "schema_version": 0,
+     "type": "azurerm_postgresql_flexible_server"
+    },
+    {
+     "address": "azurerm_public_ip.ip",
+     "expressions": {
+      "allocation_method": {
+       "constant_value": "Static"
+      },
+      "location": {
+       "references": [
+        "local.l"
+       ]
+      },
+      "name": {
+       "constant_value": "pip-example"
+      },
+      "resource_group_name": {
+       "references": [
+        "local.rg"
+       ]
+      },
+      "sku": {
+       "constant_value": "Standard"
+      },
+      "zones": {
+       "references": [
+        "local.w"
+       ]
+      }
+     },
+     "mode": "managed",
+     "name": "ip",
+     "provider_config_key": "azurerm",
+     "schema_version": 0,
+     "type": "azurerm_public_ip"
+    },
+    {
+     "address": "azurerm_recovery_services_vault.vault",
+     "expressions": {
+      "immutability": {
+       "references": [
+        "local.w"
+       ]
+      },
+      "location": {
+       "references": [
+        "local.l"
+       ]
+      },
+      "name": {
+       "constant_value": "rsv-example"
+      },
+      "resource_group_name": {
+       "references": [
+        "local.rg"
+       ]
+      },
+      "sku": {
+       "constant_value": "Standard"
+      }
+     },
+     "mode": "managed",
+     "name": "vault",
+     "provider_config_key": "azurerm",
+     "schema_version": 0,
+     "type": "azurerm_recovery_services_vault"
+    },
+    {
+     "address": "azurerm_service_plan.plan",
+     "expressions": {
+      "location": {
+       "references": [
+        "local.l"
+       ]
+      },
+      "name": {
+       "constant_value": "plan"
+      },
+      "os_type": {
+       "constant_value": "Linux"
+      },
+      "resource_group_name": {
+       "references": [
+        "local.rg"
+       ]
+      },
+      "sku_name": {
+       "constant_value": "B1"
+      }
+     },
+     "mode": "managed",
+     "name": "plan",
+     "provider_config_key": "azurerm",
+     "schema_version": 1,
+     "type": "azurerm_service_plan"
+    },
+    {
+     "address": "azurerm_storage_account.data",
+     "expressions": {
+      "account_replication_type": {
+       "references": [
+        "local.w"
+       ]
+      },
+      "account_tier": {
+       "constant_value": "Standard"
+      },
+      "blob_properties": [
+       {
+        "versioning_enabled": {
+         "references": [
+          "local.w"
+         ]
+        }
+       }
+      ],
+      "location": {
+       "references": [
+        "local.l"
+       ]
+      },
+      "name": {
+       "constant_value": "stexample"
+      },
+      "resource_group_name": {
+       "references": [
+        "local.rg"
+       ]
+      }
+     },
+     "mode": "managed",
+     "name": "data",
+     "provider_config_key": "azurerm",
+     "schema_version": 4,
+     "type": "azurerm_storage_account"
+    },
+    {
+     "address": "azurerm_web_application_firewall_policy.waf",
+     "expressions": {
+      "location": {
+       "references": [
+        "local.l"
+       ]
+      },
+      "managed_rules": [
+       {
+        "managed_rule_set": [
+         {
+          "type": {
+           "constant_value": "OWASP"
+          },
+          "version": {
+           "constant_value": "3.2"
+          }
+         }
+        ]
+       }
+      ],
+      "name": {
+       "constant_value": "waf-example"
+      },
+      "policy_settings": [
+       {
+        "enabled": {
+         "constant_value": true
+        },
+        "mode": {
+         "references": [
+          "local.w"
+         ]
+        }
+       }
+      ],
+      "resource_group_name": {
+       "references": [
+        "local.rg"
+       ]
+      }
+     },
+     "mode": "managed",
+     "name": "waf",
+     "provider_config_key": "azurerm",
+     "schema_version": 1,
+     "type": "azurerm_web_application_firewall_policy"
+    }
+   ],
+   "variables": {
+    "weak": {}
+   }
+  }
+ },
+ "errored": false,
+ "format_version": "1.2",
+ "prior_state": {
+  "format_version": "1.0",
+  "values": {
+   "root_module": {
+    "resources": [
+     {
+      "address": "azurerm_backup_policy_vm.daily",
+      "mode": "managed",
+      "name": "daily",
+      "type": "azurerm_backup_policy_vm"
+     },
+     {
+      "address": "azurerm_firewall_policy.fw",
+      "mode": "managed",
+      "name": "fw",
+      "type": "azurerm_firewall_policy"
+     },
+     {
+      "address": "azurerm_linux_web_app.app",
+      "mode": "managed",
+      "name": "app",
+      "type": "azurerm_linux_web_app"
+     },
+     {
+      "address": "azurerm_log_analytics_workspace.logs",
+      "mode": "managed",
+      "name": "logs",
+      "type": "azurerm_log_analytics_workspace"
+     },
+     {
+      "address": "azurerm_monitor_diagnostic_setting.kv",
+      "mode": "managed",
+      "name": "kv",
+      "type": "azurerm_monitor_diagnostic_setting"
+     },
+     {
+      "address": "azurerm_monitor_metric_alert.cpu",
+      "mode": "managed",
+      "name": "cpu",
+      "type": "azurerm_monitor_metric_alert"
+     },
+     {
+      "address": "azurerm_mssql_database.orders",
+      "mode": "managed",
+      "name": "orders",
+      "type": "azurerm_mssql_database"
+     },
+     {
+      "address": "azurerm_mssql_server.sql",
+      "mode": "managed",
+      "name": "sql",
+      "type": "azurerm_mssql_server"
+     },
+     {
+      "address": "azurerm_mssql_server_extended_auditing_policy.audit",
+      "mode": "managed",
+      "name": "audit",
+      "type": "azurerm_mssql_server_extended_auditing_policy"
+     },
+     {
+      "address": "azurerm_postgresql_flexible_server.pg",
+      "mode": "managed",
+      "name": "pg",
+      "type": "azurerm_postgresql_flexible_server"
+     },
+     {
+      "address": "azurerm_public_ip.ip",
+      "mode": "managed",
+      "name": "ip",
+      "type": "azurerm_public_ip"
+     },
+     {
+      "address": "azurerm_recovery_services_vault.vault",
+      "mode": "managed",
+      "name": "vault",
+      "type": "azurerm_recovery_services_vault"
+     },
+     {
+      "address": "azurerm_service_plan.plan",
+      "mode": "managed",
+      "name": "plan",
+      "type": "azurerm_service_plan"
+     },
+     {
+      "address": "azurerm_storage_account.data",
+      "mode": "managed",
+      "name": "data",
+      "type": "azurerm_storage_account"
+     },
+     {
+      "address": "azurerm_web_application_firewall_policy.waf",
+      "mode": "managed",
+      "name": "waf",
+      "type": "azurerm_web_application_firewall_policy"
+     }
+    ]
+   }
+  }
+ },
+ "resource_changes": [
+  {
+   "address": "azurerm_backup_policy_vm.daily",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "backup": [
+      {
+       "frequency": "Daily",
+       "hour_duration": 0,
+       "hour_interval": 0,
+       "time": "23:00",
+       "weekdays": []
+      }
+     ],
+     "instant_restore_retention_days": 0,
+     "name": "daily",
+     "retention_daily": [
+      {
+       "count": 30
+      }
+     ],
+     "retention_monthly": [],
+     "retention_weekly": [],
+     "retention_yearly": [
+      {
+       "count": 5,
+       "days": null,
+       "include_last_days": false,
+       "months": [
+        "January"
+       ],
+       "weekdays": [
+        "Sunday"
+       ],
+       "weeks": [
+        "First"
+       ]
+      }
+     ]
+    },
+    "after_unknown": {},
+    "before": {
+     "backup": [
+      {
+       "frequency": "Daily",
+       "hour_duration": null,
+       "hour_interval": null,
+       "time": "23:00",
+       "weekdays": null
+      }
+     ],
+     "instant_restore_retention_days": 0,
+     "name": "daily",
+     "retention_daily": [
+      {
+       "count": 7
+      }
+     ],
+     "retention_monthly": [],
+     "retention_weekly": [],
+     "retention_yearly": []
+    }
+   },
+   "mode": "managed",
+   "name": "daily",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_backup_policy_vm"
+  },
+  {
+   "address": "azurerm_firewall_policy.fw",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "identity": [],
+     "insights": [],
+     "intrusion_detection": [],
+     "name": "fwp-example",
+     "threat_intelligence_mode": "Deny"
+    },
+    "after_unknown": {},
+    "before": {
+     "identity": [],
+     "insights": [],
+     "intrusion_detection": [],
+     "name": "fwp-example",
+     "threat_intelligence_mode": "Off"
+    }
+   },
+   "mode": "managed",
+   "name": "fw",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_firewall_policy"
+  },
+  {
+   "address": "azurerm_linux_web_app.app",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "auth_settings": [
+      {
+       "enabled": true
+      }
+     ],
+     "auth_settings_v2": [],
+     "backup": [],
+     "enabled": true,
+     "end_to_end_tls_encryption_enabled": false,
+     "ftp_publish_basic_authentication_enabled": true,
+     "https_only": false,
+     "identity": [],
+     "logs": [],
+     "name": "app-example",
+     "public_network_access_enabled": true,
+     "site_config": [
+      {
+       "ftps_state": "Disabled",
+       "ip_restriction_default_action": "Allow",
+       "minimum_tls_version": "1.2",
+       "remote_debugging_enabled": false,
+       "scm_minimum_tls_version": "1.2"
+      }
+     ],
+     "webdeploy_publish_basic_authentication_enabled": true
+    },
+    "after_unknown": {},
+    "before": {
+     "auth_settings": [
+      {
+       "enabled": false
+      }
+     ],
+     "auth_settings_v2": [],
+     "backup": [],
+     "enabled": true,
+     "end_to_end_tls_encryption_enabled": false,
+     "ftp_publish_basic_authentication_enabled": true,
+     "https_only": false,
+     "identity": [],
+     "logs": [],
+     "name": "app-example",
+     "public_network_access_enabled": true,
+     "site_config": [
+      {
+       "ftps_state": "Disabled",
+       "ip_restriction_default_action": "Allow",
+       "minimum_tls_version": "1.2",
+       "remote_debugging_enabled": false,
+       "scm_minimum_tls_version": "1.2"
+      }
+     ],
+     "webdeploy_publish_basic_authentication_enabled": true
+    }
+   },
+   "mode": "managed",
+   "name": "app",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_linux_web_app"
+  },
+  {
+   "address": "azurerm_log_analytics_workspace.logs",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "identity": [],
+     "internet_ingestion_access_type": "Enabled",
+     "internet_query_access_type": "Enabled",
+     "local_authentication_enabled": true,
+     "name": "log-example",
+     "retention_in_days": 365
+    },
+    "after_unknown": {},
+    "before": {
+     "identity": [],
+     "internet_ingestion_access_type": "Enabled",
+     "internet_query_access_type": "Enabled",
+     "local_authentication_enabled": true,
+     "name": "log-example",
+     "retention_in_days": 30
+    }
+   },
+   "mode": "managed",
+   "name": "logs",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_log_analytics_workspace"
+  },
+  {
+   "address": "azurerm_monitor_diagnostic_setting.kv",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "enabled_log": [
+      {
+       "category": "AuditEvent",
+       "category_group": ""
+      },
+      {
+       "category": "AzurePolicyEvaluationDetails",
+       "category_group": null
+      }
+     ],
+     "name": "kv"
+    },
+    "after_unknown": {},
+    "before": {
+     "enabled_log": [
+      {
+       "category": "AzurePolicyEvaluationDetails",
+       "category_group": ""
+      }
+     ],
+     "name": "kv"
+    }
+   },
+   "mode": "managed",
+   "name": "kv",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_monitor_diagnostic_setting"
+  },
+  {
+   "address": "azurerm_monitor_metric_alert.cpu",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "enabled": true,
+     "name": "cpu",
+     "severity": 1
+    },
+    "after_unknown": {},
+    "before": {
+     "enabled": false,
+     "name": "cpu",
+     "severity": 1
+    }
+   },
+   "mode": "managed",
+   "name": "cpu",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_monitor_metric_alert"
+  },
+  {
+   "address": "azurerm_mssql_database.orders",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "identity": [],
+     "long_term_retention_policy": [
+      {
+       "monthly_retention": "PT0S",
+       "week_of_year": 0,
+       "weekly_retention": "P4W",
+       "yearly_retention": "PT0S"
+      }
+     ],
+     "name": "orders",
+     "read_replica_count": 0,
+     "short_term_retention_policy": [
+      {
+       "backup_interval_in_hours": 0,
+       "retention_days": 35
+      }
+     ],
+     "storage_account_type": "Geo",
+     "threat_detection_policy": [],
+     "transparent_data_encryption_enabled": true,
+     "zone_redundant": true
+    },
+    "after_unknown": {},
+    "before": {
+     "identity": [],
+     "long_term_retention_policy": [
+      {
+       "monthly_retention": "PT0S",
+       "week_of_year": null,
+       "weekly_retention": "PT0S",
+       "yearly_retention": "PT0S"
+      }
+     ],
+     "name": "orders",
+     "read_replica_count": 0,
+     "short_term_retention_policy": [
+      {
+       "backup_interval_in_hours": null,
+       "retention_days": 7
+      }
+     ],
+     "storage_account_type": "Local",
+     "threat_detection_policy": [],
+     "transparent_data_encryption_enabled": true,
+     "zone_redundant": false
+    }
+   },
+   "mode": "managed",
+   "name": "orders",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_mssql_database"
+  },
+  {
+   "address": "azurerm_mssql_server.sql",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "azuread_administrator": [],
+     "identity": [],
+     "minimum_tls_version": "1.2",
+     "name": "sql-example",
+     "public_network_access_enabled": true
+    },
+    "after_unknown": {},
+    "before": {
+     "azuread_administrator": [],
+     "identity": [],
+     "minimum_tls_version": "1.2",
+     "name": "sql-example",
+     "public_network_access_enabled": true
+    }
+   },
+   "mode": "managed",
+   "name": "sql",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_mssql_server"
+  },
+  {
+   "address": "azurerm_mssql_server_extended_auditing_policy.audit",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "enabled": true,
+     "retention_in_days": 0
+    },
+    "after_unknown": {},
+    "before": {
+     "enabled": false,
+     "retention_in_days": 0
+    }
+   },
+   "mode": "managed",
+   "name": "audit",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_mssql_server_extended_auditing_policy"
+  },
+  {
+   "address": "azurerm_postgresql_flexible_server.pg",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "authentication": [],
+     "backup_retention_days": 35,
+     "geo_redundant_backup_enabled": false,
+     "high_availability": [
+      {
+       "mode": "ZoneRedundant"
+      }
+     ],
+     "identity": [],
+     "name": "pg-example",
+     "public_network_access_enabled": true
+    },
+    "after_unknown": {},
+    "before": {
+     "authentication": [],
+     "backup_retention_days": 7,
+     "geo_redundant_backup_enabled": false,
+     "high_availability": [],
+     "identity": [],
+     "name": "pg-example",
+     "public_network_access_enabled": true
+    }
+   },
+   "mode": "managed",
+   "name": "pg",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_postgresql_flexible_server"
+  },
+  {
+   "action_reason": "replace_because_cannot_update",
+   "address": "azurerm_public_ip.ip",
+   "change": {
+    "actions": [
+     "delete",
+     "create"
+    ],
+    "after": {
+     "ddos_protection_mode": "VirtualNetworkInherited",
+     "name": "pip-example",
+     "zones": [
+      "1",
+      "2",
+      "3"
+     ]
+    },
+    "after_unknown": {
+     "zones": [
+      false,
+      false,
+      false
+     ]
+    },
+    "before": {
+     "ddos_protection_mode": "VirtualNetworkInherited",
+     "name": "pip-example",
+     "zones": [
+      "1"
+     ]
+    },
+    "replace_paths": [
+     [
+      "zones"
+     ]
+    ]
+   },
+   "mode": "managed",
+   "name": "ip",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_public_ip"
+  },
+  {
+   "address": "azurerm_recovery_services_vault.vault",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "cross_region_restore_enabled": false,
+     "encryption": [],
+     "identity": [],
+     "immutability": "Unlocked",
+     "name": "rsv-example",
+     "public_network_access_enabled": true,
+     "storage_mode_type": "GeoRedundant"
+    },
+    "after_unknown": {},
+    "before": {
+     "cross_region_restore_enabled": false,
+     "encryption": [],
+     "identity": [],
+     "immutability": "Disabled",
+     "name": "rsv-example",
+     "public_network_access_enabled": true,
+     "storage_mode_type": "GeoRedundant"
+    }
+   },
+   "mode": "managed",
+   "name": "vault",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_recovery_services_vault"
+  },
+  {
+   "address": "azurerm_service_plan.plan",
+   "change": {
+    "actions": [
+     "no-op"
+    ],
+    "after": {
+     "name": "plan"
+    },
+    "after_unknown": {},
+    "before": {
+     "name": "plan"
+    }
+   },
+   "mode": "managed",
+   "name": "plan",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_service_plan"
+  },
+  {
+   "address": "azurerm_storage_account.data",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "account_replication_type": "GRS",
+     "allow_nested_items_to_be_public": false,
+     "blob_properties": [
+      {
+       "change_feed_enabled": false,
+       "change_feed_retention_in_days": 0,
+       "container_delete_retention_policy": [],
+       "cors_rule": [],
+       "default_service_version": "",
+       "delete_retention_policy": [
+        {
+         "days": 30,
+         "permanent_delete_enabled": false
+        }
+       ],
+       "last_access_time_enabled": false,
+       "restore_policy": [],
+       "versioning_enabled": true
+      }
+     ],
+     "https_traffic_only_enabled": true,
+     "identity": [],
+     "immutability_policy": [],
+     "infrastructure_encryption_enabled": false,
+     "local_user_enabled": true,
+     "min_tls_version": "TLS1_2",
+     "name": "stexample",
+     "network_rules": [],
+     "public_network_access": "Enabled",
+     "public_network_access_enabled": true,
+     "share_properties": [],
+     "shared_access_key_enabled": true
+    },
+    "after_unknown": {},
+    "before": {
+     "account_replication_type": "LRS",
+     "allow_nested_items_to_be_public": false,
+     "blob_properties": [
+      {
+       "change_feed_enabled": false,
+       "change_feed_retention_in_days": null,
+       "container_delete_retention_policy": [],
+       "cors_rule": [],
+       "default_service_version": null,
+       "delete_retention_policy": [],
+       "last_access_time_enabled": false,
+       "restore_policy": [],
+       "versioning_enabled": false
+      }
+     ],
+     "https_traffic_only_enabled": true,
+     "identity": [],
+     "immutability_policy": [],
+     "infrastructure_encryption_enabled": false,
+     "local_user_enabled": true,
+     "min_tls_version": "TLS1_2",
+     "name": "stexample",
+     "network_rules": [],
+     "public_network_access": "Enabled",
+     "public_network_access_enabled": true,
+     "share_properties": [],
+     "shared_access_key_enabled": true
+    }
+   },
+   "mode": "managed",
+   "name": "data",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_storage_account"
+  },
+  {
+   "address": "azurerm_web_application_firewall_policy.waf",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "after": {
+     "name": "waf-example",
+     "policy_settings": [
+      {
+       "enabled": true,
+       "file_upload_enforcement": false,
+       "file_upload_limit_in_mb": 100,
+       "js_challenge_cookie_expiration_in_minutes": 30,
+       "log_scrubbing": [],
+       "max_request_body_size_in_kb": 128,
+       "mode": "Prevention",
+       "request_body_check": true,
+       "request_body_enforcement": true,
+       "request_body_inspect_limit_in_kb": 128
+      }
+     ]
+    },
+    "after_unknown": {},
+    "before": {
+     "name": "waf-example",
+     "policy_settings": [
+      {
+       "enabled": true,
+       "file_upload_enforcement": null,
+       "file_upload_limit_in_mb": 100,
+       "js_challenge_cookie_expiration_in_minutes": 30,
+       "log_scrubbing": [],
+       "max_request_body_size_in_kb": 128,
+       "mode": "Detection",
+       "request_body_check": true,
+       "request_body_enforcement": true,
+       "request_body_inspect_limit_in_kb": 128
+      }
+     ]
+    }
+   },
+   "mode": "managed",
+   "name": "waf",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "type": "azurerm_web_application_firewall_policy"
+  }
+ ],
+ "terraform_version": "1.10.5",
+ "timestamp": "2026-12-31T08:59:27Z"
+}

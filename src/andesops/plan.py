@@ -6,7 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from andesops.dependencies import DependencyGraph, build_graph, resource_type
-from andesops.settings import Signal, weakened
+from andesops.evidence import Signal
+from andesops.settings import weakened
 
 TAG_ATTRIBUTES = frozenset({"tags", "tags_all"})
 ACTION_REASONS = frozenset({
