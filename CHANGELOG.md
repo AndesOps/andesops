@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0a7 (alpha)
 - Add seven rules for Microsoft Entra ID (`azuread`), `AO-ENTRA-001` to `007`: administrator
   roles, permissions of applications, conditional access, identities and who has access.
 - Read resources of `azapi` as their azurerm equivalent: 443 types of the Azure API and most of
