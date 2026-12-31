@@ -35,8 +35,8 @@ CONFIG = {
 }
 
 
-def arm(kind: str, **body: object) -> dict:
-    return {"type": kind, "parent_id": GROUP, "body": body}
+def arm(api_type: str, /, **body: object) -> dict:
+    return {"type": api_type, "parent_id": GROUP, "body": body}
 
 
 def account(**properties: object) -> dict:
