@@ -80,9 +80,9 @@ explains each step. To check the download first, see [how to verify a release](d
 
 | Level | Meaning | Examples |
 | --- | --- | --- |
-| 🔴\&nbsp;**High** | Stop and check before approving | Replace something in use, delete a database, open SSH to the internet |
-| 🟠\&nbsp;**Medium** | Review it | Update a firewall rule, keep backups for less time |
-| 🟢\&nbsp;**Low** | Usually expected | A new resource, a change of tags |
+| 🔴&nbsp;**High** | Stop and check before approving | Replace something in use, delete a database, open SSH to the internet |
+| 🟠&nbsp;**Medium** | Review it | Update a firewall rule, keep backups for less time |
+| 🟢&nbsp;**Low** | Usually expected | A new resource, a change of tags |
 
 A level is a priority given by published rules. It is not a probability or a prediction.
 
