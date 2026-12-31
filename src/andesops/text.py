@@ -2,6 +2,8 @@
 
 from typing import Any
 
+from andesops.risk import LEVELS
+
 LABELS = {
     "create": "create", "update": "update", "delete": "delete", "forget": "forget",
     "create-then-forget": "create, then forget",
@@ -28,32 +30,46 @@ CAUSES = {
 MAX_ITEMS = 50
 
 
-def _count(number: int, noun: str) -> str:
+def count_of(number: int, noun: str) -> str:
     return f"{number} {noun}{'' if number == 1 else 's'}"
 
 
-def _name(item: dict[str, Any]) -> str:
+def name_of(item: dict[str, Any]) -> str:
     return str(item.get("address", f"resource #{item['resource_index']}"))
 
 
-def _details(item: dict[str, Any]) -> list[str]:
-    lines = [f"    {signal['reason']} [{signal['rule_id']}]" for signal in item["signals"]]
-    if item["action_reason"] == "replace_because_cannot_update" and item["replacement_attributes"]:
+def details(item: dict[str, Any]) -> list[tuple[str, str, str]]:
+    """Explain one change as (label, text, rule); label and rule can be empty."""
+    lines = [("", signal["reason"], signal["rule_id"]) for signal in item["signals"]]
+    reason = item["action_reason"]
+    if reason == "replace_because_cannot_update" and item["replacement_attributes"]:
         attributes = ", ".join(item["replacement_attributes"])
-        lines.append(f"    Cause: {attributes} cannot be changed in place.")
-    elif item["action_reason"] in CAUSES:
-        lines.append(f"    Cause: {CAUSES[item['action_reason']]}")
-    lines += [f"    Check: {signal['recommendation']}"
+        lines.append(("Cause", f"{attributes} cannot be changed in place.", ""))
+    elif reason in CAUSES:
+        lines.append(("Cause", CAUSES[reason], ""))
+    lines += [("Check", signal["recommendation"], "")
               for signal in item["signals"] if signal["recommendation"]]
     return lines
 
 
+def notes(report: dict[str, Any]) -> list[str]:
+    result = []
+    if unresolved := report["dependency_graph"]["unresolved_dependent_count"]:
+        result.append(
+            f"Note: {count_of(unresolved, 'new resource')} may have dependencies that could not be "
+            "followed, because they go through locals.")
+    changes = report["risk_assessment"]["changes"]
+    if changes and "address" not in changes[0]:
+        result.append("Resource names are hidden; include addresses to show them.")
+    return result
+
+
 def _policy(policy: dict[str, Any]) -> list[str]:
-    lines = [f"  - Denied by \"{item['rule']}\": {_name(item)}" for item in policy["denied"]]
+    lines = [f"  - Denied by \"{item['rule']}\": {name_of(item)}" for item in policy["denied"]]
     if policy["above_threshold"]:
-        count = _count(len(policy["above_threshold"]), "change")
+        count = count_of(len(policy["above_threshold"]), "change")
         lines.append(f"  - {count} at or above the {policy['fail_on']} threshold")
-    lines += [f"  - Accepted by \"{item['rule']}\": {_name(item)}" for item in policy["accepted"]]
+    lines += [f"  - Accepted by \"{item['rule']}\": {name_of(item)}" for item in policy["accepted"]]
     lines += [f"  - Exception \"{name}\" is not active: it expired or the plan has no date"
               for name in policy["inactive_exceptions"]]
     return ["", "POLICY", *lines] if lines else []
@@ -66,27 +82,22 @@ def render(report: dict[str, Any]) -> str:
         "AndesOps change review",
         "",
         f"  Overall attention: {risk['overall_attention'].upper()}",
-        "  Changes: " + ", ".join(f"{counts[level]} {level}" for level in counts),
+        "  Changes: " + ", ".join(f"{counts[level]} {level}" for level in LEVELS),
     ]
     shown = risk["changes"][:MAX_ITEMS]
-    for level in counts:
+    for level in LEVELS:
         items = [item for item in shown if item["attention"] == level]
         if items:
             lines += ["", level.upper()]
         for item in items:
-            lines.append(f"  - {_name(item)}: {LABELS[item['operation']]}")
+            lines.append(f"  - {name_of(item)}: {LABELS[item['operation']]}")
             if level != "low":
-                lines += _details(item)
+                lines += [
+                    f"    {f'{label}: ' if label else ''}{text}{f' [{rule}]' if rule else ''}"
+                    for label, text, rule in details(item)]
     if hidden := len(risk["changes"]) - len(shown):
-        lines += ["", f"{_count(hidden, 'more change')} not shown; use --format json to see all."]
+        lines += ["", f"{count_of(hidden, 'more change')} not shown; use --format json to see all."]
     lines += _policy(report["policy"]) if "policy" in report else []
-    unresolved = report["dependency_graph"]["unresolved_dependent_count"]
-    if unresolved:
-        lines += [
-            "",
-            f"Note: {_count(unresolved, 'new resource')} may have dependencies that could not be "
-            "followed, because they go through locals.",
-        ]
-    if shown and "address" not in shown[0]:
-        lines += ["", "Use --include-addresses to show resource names."]
+    for note in notes(report):
+        lines += ["", note]
     return "\n".join([*lines, "", f"Decision: {DECISIONS[report['decision']]}"])

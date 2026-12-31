@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Add a GitHub Action that writes the review as a pull request comment.
+- Add a Markdown summary (`--format markdown`).
+
 ## 0.1.0a4 (alpha)
 - Use the prior state in the plan to find what depended on removed resources and to cover
   references through `locals`. Deleting an unused resource no longer needs high attention.

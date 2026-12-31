@@ -6,10 +6,10 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
+from andesops import markdown, text
 from andesops.analysis import analyze
 from andesops.plan import PlanError, load_plan
 from andesops.policy import Policy, PolicyError, load_policy
-from andesops.text import render
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -29,8 +29,8 @@ def main(argv: list[str] | None = None) -> int:
                       help="Include the review priority of each change and its reason.")
     scan.add_argument("--fail-on", choices=("high", "medium"),
                       help="Fail if any change needs at least this attention; implies --risk.")
-    scan.add_argument("--format", choices=("json", "text"), default="json",
-                      help="Output format; text implies --risk.")
+    scan.add_argument("--format", choices=("json", "text", "markdown"), default="json",
+                      help="Output format; text and markdown imply --risk.")
     scan.add_argument("--policy", type=Path,
                       help="TOML file with the rules that block; implies --risk.")
     args = parser.parse_args(argv)
@@ -41,7 +41,7 @@ def main(argv: list[str] | None = None) -> int:
             base = policy or Policy()
             stricter = "medium" if "medium" in (args.fail_on, base.fail_on) else "high"
             policy = replace(base, fail_on=stricter)
-        risk = args.risk or policy is not None or args.format == "text"
+        risk = args.risk or policy is not None or args.format != "json"
         plan = load_plan(args.plan, include_dependencies=args.dependencies or args.impact or risk)
     except (PlanError, PolicyError) as error:
         print(f"AndesOps: {error}", file=sys.stderr)
@@ -61,6 +61,8 @@ def main(argv: list[str] | None = None) -> int:
         code = 0
         decision = "policy_passed" if args.fail_on_destructive or policy else "advisory"
     report["decision"] = decision
-    print(render(report) if args.format == "text"
-          else json.dumps(report, indent=2, sort_keys=True))
+    if args.format == "json":
+        print(json.dumps(report, indent=2, sort_keys=True))
+    else:
+        print(text.render(report) if args.format == "text" else markdown.render(report))
     return code
