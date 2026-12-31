@@ -1,0 +1,23 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.9.0",
+  "complete": true,
+  "errored": false,
+  "resource_changes": [
+    {
+      "address": "azurerm_subnet.example",
+      "mode": "managed",
+      "change": {
+        "actions": ["delete", "create"],
+        "before": {"example_secret": "SYNTHETIC_NOT_A_SECRET"},
+        "after": {},
+        "after_unknown": {"id": true}
+      }
+    },
+    {
+      "address": "azurerm_resource_group.example",
+      "mode": "managed",
+      "change": {"actions": ["no-op"], "after_unknown": {}}
+    }
+  ]
+}

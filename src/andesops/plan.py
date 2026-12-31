@@ -1,0 +1,142 @@
+"""Read Terraform's machine-readable plan without retaining resource values."""
+
+import json
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+MAX_PLAN_BYTES = 32 * 1024 * 1024
+
+ACTIONS = {
+    ("no-op",): "no-op",
+    ("create",): "create",
+    ("read",): "read",
+    ("update",): "update",
+    ("delete",): "delete",
+    ("delete", "create"): "replace-delete-first",
+    ("create", "delete"): "replace-create-first",
+    ("forget",): "forget",
+    ("create", "forget"): "create-then-forget",
+}
+
+
+class PlanError(Exception):
+    """An invalid or unsupported plan; messages must not contain input values."""
+
+
+@dataclass(frozen=True, slots=True)
+class Change:
+    index: int
+    address: str
+    operation: str
+    unknown_values: bool
+    moved: bool
+    mode: str
+
+
+@dataclass(frozen=True, slots=True)
+class Plan:
+    changes: tuple[Change, ...]
+    complete: bool | None
+    errored: bool
+    unsupported: bool
+
+
+def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise PlanError("Duplicate JSON property.")
+        result[key] = value
+    return result
+
+
+def _reject_constant(value: str) -> object:
+    raise PlanError("Non-standard JSON numeric constant.")
+
+
+def _has_unknown(value: object) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, dict):
+        return any(_has_unknown(v) for v in value.values())
+    if isinstance(value, list):
+        return any(_has_unknown(v) for v in value)
+    raise PlanError("Invalid unknown-value mask.")
+
+
+def _valid_address(value: object) -> bool:
+    return (
+        isinstance(value, str)
+        and 0 < len(value) <= 4096
+        and value.isprintable()
+        and bool(value.strip())
+    )
+
+
+def parse_plan(raw: object) -> Plan:
+    if not isinstance(raw, dict):
+        raise PlanError("Expected a JSON plan object.")
+    version = raw.get("format_version")
+    if not isinstance(version, str) or not re.fullmatch(r"1\.[0-9]+", version):
+        raise PlanError("Unsupported or missing Terraform JSON format version.")
+    # A state document also has format_version; do not treat it as an empty plan.
+    if "planned_values" not in raw and "resource_changes" not in raw:
+        raise PlanError("Input is not a supported Terraform plan.")
+    complete = raw.get("complete")
+    errored = raw.get("errored", False)
+    if (complete is not None and not isinstance(complete, bool)) or not isinstance(
+        errored, bool
+    ):
+        raise PlanError("Invalid plan status fields.")
+    entries = raw.get("resource_changes", [])
+    if not isinstance(entries, list):
+        raise PlanError("Invalid resource_changes.")
+    changes: list[Change] = []
+    unsupported = "resource_changes" not in raw
+    for index, entry in enumerate(entries, start=1):
+        if not isinstance(entry, dict) or not _valid_address(entry.get("address")):
+            raise PlanError("Invalid resource change address.")
+        address = entry["address"]
+        mode = entry.get("mode")
+        if mode not in ("managed", "data"):
+            mode = "unsupported"
+            unsupported = True
+        change = entry.get("change")
+        if not isinstance(change, dict):
+            raise PlanError("Resource change has no change object.")
+        actions = change.get("actions")
+        if not isinstance(actions, list) or not actions or not all(
+            isinstance(action, str) for action in actions
+        ):
+            raise PlanError("Invalid resource change actions.")
+        operation = ACTIONS.get(tuple(actions), "unsupported")
+        if operation == "unsupported":
+            unsupported = True
+        if "previous_address" in entry and not _valid_address(entry["previous_address"]):
+            raise PlanError("Invalid previous resource address.")
+        unknown = _has_unknown(change["after_unknown"]) if "after_unknown" in change else False
+        changes.append(
+            Change(index, address, operation, unknown, "previous_address" in entry, mode)
+        )
+    # Deferred work may not appear in the planned changes. Never pass a strict gate.
+    if raw.get("deferred_changes"):
+        unsupported = True
+    return Plan(tuple(changes), complete, errored, unsupported)
+
+
+def load_plan(path: Path) -> Plan:
+    try:
+        with path.open("rb") as source:
+            raw = source.read(MAX_PLAN_BYTES + 1)
+        if len(raw) > MAX_PLAN_BYTES:
+            raise PlanError("Plan exceeds the supported file size.")
+        data = json.loads(
+            raw,
+            object_pairs_hook=_unique_object,
+            parse_constant=_reject_constant,
+        )
+        return parse_plan(data)
+    except (OSError, UnicodeError, ValueError, RecursionError):
+        # Never print original exceptions: they can expose paths or plan content.
+        raise PlanError("Unable to read or parse the plan.") from None
