@@ -2,6 +2,8 @@
 
 from typing import Any
 
+from andesops.risk import LEVELS
+
 LABELS = {
     "create": "create", "update": "update", "delete": "delete", "forget": "forget",
     "create-then-forget": "create, then forget",
@@ -80,10 +82,10 @@ def render(report: dict[str, Any]) -> str:
         "AndesOps change review",
         "",
         f"  Overall attention: {risk['overall_attention'].upper()}",
-        "  Changes: " + ", ".join(f"{counts[level]} {level}" for level in counts),
+        "  Changes: " + ", ".join(f"{counts[level]} {level}" for level in LEVELS),
     ]
     shown = risk["changes"][:MAX_ITEMS]
-    for level in counts:
+    for level in LEVELS:
         items = [item for item in shown if item["attention"] == level]
         if items:
             lines += ["", level.upper()]

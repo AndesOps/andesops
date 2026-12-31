@@ -73,6 +73,8 @@ class ActionTests(unittest.TestCase):
         [(method, path, body)] = self.writes()
         self.assertEqual((method, path), ("POST", "/repos/o/r/issues/7/comments"))
         self.assertIn("## AndesOps: HIGH", body["body"])
+        # The report is read back from JSON with sorted keys; levels must keep their order.
+        self.assertIn("2 high · 2 medium · 0 low", body["body"])
         self.assertNotIn("azurerm_", body["body"])
         self.assertEqual((self.folder / "output").read_text(),
                          "attention=high\ndecision=advisory\n")

@@ -3,6 +3,7 @@
 import re
 from typing import Any
 
+from andesops.risk import LEVELS
 from andesops.text import DECISIONS, LABELS, count_of, details, name_of, notes
 
 ICONS = {"high": "🔴", "medium": "🟠", "low": "⚪"}
@@ -21,10 +22,10 @@ def render(report: dict[str, Any], *, title: str = "AndesOps", max_items: int = 
     lines = [
         f"## {title}: {risk['overall_attention'].upper()}",
         "",
-        " · ".join(f"{counts[level]} {level}" for level in counts),
+        " · ".join(f"{counts[level]} {level}" for level in LEVELS),
     ]
     shown = risk["changes"][:max_items]
-    for level in counts:
+    for level in LEVELS:
         items = [item for item in shown if item["attention"] == level]
         if not items:
             continue
