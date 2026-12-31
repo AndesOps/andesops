@@ -1,6 +1,6 @@
-# Packaging and private preview releases
+# Packaging and prereleases
 
-AndesOps is a Python 3.12+ package with no runtime dependencies. The proposed
+AndesOps is a Python 3.12+ package with no runtime dependencies. The
 first alpha has Python package version `0.1.0a1` and Git tag
 `v0.1.0-alpha.1`. The alpha indicates incomplete integration validation; it is
 not ready for production safety decisions.
@@ -22,15 +22,16 @@ These runs do not publish a GitHub Release.
 
 After review and merge, the owner may create the matching Git tag on the
 approved main commit and push it. The workflow verifies tag/version agreement,
-membership in main's history, both package smoke jobs, checksums and private
-repository visibility before creating a GitHub prerelease. The release job has
+membership in main's history, both package smoke jobs and checksums
+before creating a public GitHub prerelease. The release job has
 write access only to repository contents and uses the built-in token; it does
 not publish to PyPI or any public registry. Do not move or reuse published tags.
 A stable release requires a separate decision and workflow change.
 
 ## Installing a validated wheel
 
-Download the matching release asset and SHA256SUMS using an authorized account.
+Download the matching release asset and SHA256SUMS from the
+[releases page](https://github.com/AndesOps/andesops/releases).
 On Linux verify `sha256sum -c SHA256SUMS` in the download directory; on macOS use
 `shasum -a 256 -c SHA256SUMS`. Then:
 
@@ -41,9 +42,4 @@ python -m pip install --no-index --no-deps ./andesops-0.1.0a1-py3-none-any.whl
 andesops scan --plan plan.json --impact
 ```
 
-The installed CLI needs no checkout or GitHub credentials. Access to download
-a private GitHub Release asset, however, still requires repository read access.
-A package-scoped private registry (such as a container image in GHCR) is a
-future distribution option for labs without source access. Until then,
-cross-repository integration remains pending; no new secret is required by
-the packaging workflow.
+The installed CLI needs no checkout, GitHub account or network access.
