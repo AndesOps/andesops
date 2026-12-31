@@ -74,8 +74,11 @@ CASES: dict[str, tuple[dict | None, dict | None, set[str] | None]] = {
         account(publicNetworkAccess="Disabled", minimumTlsVersion="TLS1_2"),
         account(publicNetworkAccess="Enabled", minimumTlsVersion="TLS1_0"),
         {"AO-AZURE-102", "AO-AZURE-107"}),
-    "azapi_resource.unset": (
-        account(minimumTlsVersion="TLS1_2"), account(), {"AO-AZURE-107"}),
+    # The provider ignores a property that is only no longer written, unless another one changes.
+    "azapi_resource.unset": (account(minimumTlsVersion="TLS1_2"), account(), None),
+    "azapi_resource.unset_and_changed": (
+        account(minimumTlsVersion="TLS1_2", allowSharedKeyAccess=True),
+        account(allowSharedKeyAccess=False), {"AO-AZURE-107"}),
     "azapi_resource.same": (
         account(publicNetworkAccess="Enabled"), account(publicNetworkAccess="Enabled"), None),
     "azapi_resource.closed": (
@@ -84,9 +87,9 @@ CASES: dict[str, tuple[dict | None, dict | None, set[str] | None]] = {
     "azapi_resource.ssh": (ssh("10.0.0.0/8"), ssh("*"), {"AO-AZURE-101", "AO-AZURE-003"}),
     "azapi_resource.ssh_new": (None, ssh("*"), {"AO-AZURE-101"}),
     "azapi_resource.subnet": (
-        subnet(networkSecurityGroup={
+        subnet(privateEndpointNetworkPolicies="Enabled", networkSecurityGroup={
             "id": f"{GROUP}/providers/Microsoft.Network/networkSecurityGroups/nsg"}),
-        subnet(), {"AO-AZURE-002"}),
+        subnet(privateEndpointNetworkPolicies="Disabled"), {"AO-AZURE-002"}),
     "azapi_update_resource.new": (
         None, account(publicNetworkAccess="Enabled"), {"AO-AZURE-122"}),
     "azapi_resource_action.stop": (
