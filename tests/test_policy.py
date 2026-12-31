@@ -6,6 +6,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 
+from andesops import markdown, text
 from andesops.cli import main
 from andesops.policy import PolicyError, load_policy, parse_policy, plan_date
 
@@ -119,13 +120,101 @@ class PolicyTests(unittest.TestCase):
 
     def test_published_example_is_valid(self):
         policy = load_policy(ROOT / "examples" / "andesops.toml")
-        self.assertEqual((len(policy.deny), len(policy.accept)), (1, 1))
+        self.assertEqual((len(policy.critical), len(policy.deny), len(policy.accept)), (1, 1, 1))
+
+    def test_deny_and_critical_follow_a_move_but_exceptions_do_not(self):
+        plan = json.loads(RENAME.read_text())
+        change = next(c for c in plan["resource_changes"] if c["address"] == VNET)
+        change["previous_address"] = "module.production.azurerm_virtual_network.lab"
+        rule = 'name = "p"\naddresses = ["module.production.*"]\n'
+        code, report = self.scan(f"version = 1\n[[deny]]\n{rule}", plan=plan)
+        self.assertEqual((code, len(report["policy"]["denied"])), (2, 1))
+        code, report = self.scan(f"version = 1\n[[critical]]\n{rule}", plan=plan)
+        self.assertEqual(len(report["policy"]["critical"]), 1)
+        accept = ACCEPT.replace(f'["{VNET}", \'azurerm_subnet.lab["app"]\']', '["module.*"]')
+        code, report = self.scan('version = 1\nfail_on = "high"' + accept, plan=plan)
+        self.assertEqual((code, report["policy"]["accepted"]), (2, []))
 
     def test_plan_date(self):
         self.assertEqual(plan_date("2026-12-31T02:06:20Z"), date(2026, 12, 31))
         self.assertIsNone(plan_date(None))
         self.assertEqual(parse_policy({"version": 1, "fail_on": "high"}).accept, ())
 
+
+def plan(changes, links=()):
+    """changes: address -> (action, after); links: (dependent, dependency) addresses."""
+    return {
+        "format_version": "1.2", "complete": True,
+        "resource_changes": [
+            {"address": address, "mode": "managed", "change": {
+                "actions": action.split("+"), "before": {"x": 1, "tags": {}}, "after": after}}
+            for address, (action, after) in changes.items()],
+        "configuration": {"root_module": {"resources": [
+            {"address": address, "mode": "managed", "type": address.split(".")[0],
+             "name": address.split(".")[1],
+             "expressions": {"x": {"references": [b for a, b in links if a == address]}}}
+            for address in changes]}},
+    }
+
+
+class CriticalTests(unittest.TestCase):
+    CRITICAL = 'version = 1\n[[critical]]\nname = "Shop"\naddresses = ["*.shop"]\n'
+    scan = PolicyTests.scan
+
+    def levels(self, changes, links=()):
+        _, report = self.scan(self.CRITICAL, "--include-addresses", plan=plan(changes, links))
+        return {item["address"]: (item["attention"], [
+            s["attention"] for s in item["signals"] if s["rule_id"] == "AO-RISK-009"])
+            for item in report["risk_assessment"]["changes"]}
+
+    def test_attention_of_a_critical_resource(self):
+        changed, tags = {"x": 2, "tags": {}}, {"x": 1, "tags": {"a": "b"}}
+        for address, action, after, expected in (
+            ("t.shop", "update", changed, ("medium", ["medium"])),
+            ("t.other", "update", changed, ("low", [])),
+            ("t.shop", "update", tags, ("low", [])),
+            ("t.shop", "create", changed, ("low", [])),
+            ("t.shop", "delete", None, ("high", ["high"])),
+            ("t.shop", "forget", None, ("high", ["high"])),
+            ("t.other", "delete", None, ("medium", [])),
+            ("azurerm_route_table.shop", "update", changed, ("high", ["high"])),
+            ("azurerm_storage_account.shop", "delete", None, ("high", ["high"])),
+        ):
+            with self.subTest(address=address, action=action, after=after):
+                self.assertEqual(self.levels({address: (action, after)})[address], expected)
+
+    def test_changes_that_a_critical_resource_depends_on(self):
+        changed, links = {"x": 2, "tags": {}}, [("t.shop", "t.net")]
+        unchanged = ("no-op", {"x": 1, "tags": {}})
+        found = self.levels({"t.net": ("update", changed), "t.shop": unchanged}, links)
+        self.assertEqual(found, {"t.net": ("medium", ["medium"])})
+        found = self.levels({"t.net": ("delete+create", changed), "t.shop": unchanged}, links)
+        self.assertEqual(found, {"t.net": ("high", ["high"])})
+        found = self.levels({"t.net": ("delete", None), "t.shop": ("delete", None)}, links)
+        self.assertEqual(found["t.net"], ("medium", []))
+        # A plain update stays medium even if other resources depend on the critical one.
+        found = self.levels({"t.shop": ("update", changed), "t.app": unchanged},
+                            [("t.app", "t.shop")])
+        self.assertEqual(found, {"t.shop": ("medium", ["medium"])})
+
+    def test_a_policy_without_blocking_rules_is_advisory(self):
+        changes = plan({"t.shop": ("delete", None)})
+        code, report = self.scan(self.CRITICAL, plan=changes)
+        self.assertEqual((code, report["decision"]), (0, "advisory"))
+        self.assertEqual(report["policy"]["unmatched_critical"], [])
+        code, _ = self.scan(self.CRITICAL, "--fail-on", "high", plan=changes)
+        self.assertEqual(code, 2)
+
+    def test_a_pattern_without_resources_is_reported(self):
+        _, report = self.scan(self.CRITICAL)
+        self.assertEqual(report["policy"]["unmatched_critical"], ["Shop"])
+        for render in (text.render, markdown.render):
+            self.assertIn("matches no resource in this plan", render(report))
+
+    def test_critical_rules_have_no_operations(self):
+        for extra in ('operations = ["delete"]', 'reason = "x"'):
+            self.assertEqual(self.scan(self.CRITICAL + extra)[0], 3)
+        self.assertEqual(self.scan('version = 1\n[[critical]]\nname = "n"')[0], 3)
 
 if __name__ == "__main__":
     unittest.main()

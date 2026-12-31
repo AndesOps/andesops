@@ -62,4 +62,6 @@ def _policy(report: dict[str, Any]) -> list[str]:
               for item in policy["accepted"]]
     lines += [f"- Exception {code(name)} is not active: it expired or the plan has no date"
               for name in policy["inactive_exceptions"]]
+    lines += [f"- Critical rule {code(name)} matches no resource in this plan"
+              for name in policy["unmatched_critical"]]
     return lines[:50] + (["- More matches are not shown."] if len(lines) > 50 else [])

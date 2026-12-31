@@ -1,4 +1,4 @@
-"""Team policy: which changes block a pipeline, and which exceptions were accepted."""
+"""Team policy: what is critical, what blocks a pipeline and which exceptions were accepted."""
 
 import re
 import tomllib
@@ -36,11 +36,15 @@ class Rule:
     addresses: tuple[re.Pattern[str], ...]
     expires: date | None = None
 
-    def matches(self, change: Change) -> bool:
+    def matches(self, change: Change, *, moved: bool = False) -> bool:
+        """With `moved`, the address before a move also counts."""
+        addresses = [change.address]
+        if moved and change.previous_address is not None:
+            addresses.append(change.previous_address)
         return (
             (not self.operations or change.operation in self.operations)
             and (not self.types or _any(self.types, resource_type(change.address)))
-            and (not self.addresses or _any(self.addresses, change.address))
+            and (not self.addresses or any(_any(self.addresses, item) for item in addresses))
         )
 
 
@@ -49,6 +53,12 @@ class Policy:
     fail_on: str | None = None
     deny: tuple[Rule, ...] = ()
     accept: tuple[Rule, ...] = ()
+    critical: tuple[Rule, ...] = ()
+
+    @property
+    def blocks(self) -> bool:
+        """Whether it can block; a policy can also just say what is critical."""
+        return self.fail_on is not None or bool(self.deny)
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,10 +115,13 @@ def _text(entry: dict[str, Any], key: str, where: str) -> str:
     return value
 
 
-def _rule(entry: object, where: str, *, exception: bool) -> Rule:
+def _rule(entry: object, where: str, section: str) -> Rule:
     if not isinstance(entry, dict):
         raise PolicyError(f"{where}: expected a table.")
-    allowed = {"name", "operations", "types", "addresses"}
+    exception = section == "accept"
+    allowed = {"name", "types", "addresses"}
+    if section != "critical":
+        allowed.add("operations")
     if exception:
         allowed |= {"reason", "expires"}
     if entry.keys() - allowed:
@@ -127,30 +140,34 @@ def _rule(entry: object, where: str, *, exception: bool) -> Rule:
         if not operations or not addresses:
             raise PolicyError(f"{where}: operations and addresses are required.")
     elif not (operations or types or addresses):
-        raise PolicyError(f"{where}: at least one of operations, types or addresses is required.")
+        conditions = "types or addresses" if section == "critical" else (
+            "operations, types or addresses")
+        raise PolicyError(f"{where}: at least one of {conditions} is required.")
     covered = frozenset(value for item in operations for value in OPERATIONS[item])
     return Rule(name, covered, types, addresses, expires)
 
 
 def parse_policy(data: dict[str, Any]) -> Policy:
-    if data.keys() - {"version", "fail_on", "deny", "accept"}:
-        raise PolicyError("Unknown key; allowed keys are version, fail_on, deny and accept.")
+    if data.keys() - {"version", "fail_on", "critical", "deny", "accept"}:
+        raise PolicyError(
+            "Unknown key; allowed keys are version, fail_on, critical, deny and accept.")
     if type(data.get("version")) is not int or data["version"] != 1:
         raise PolicyError("version = 1 is required.")
     fail_on = data.get("fail_on")
     if fail_on is not None and fail_on not in ("high", "medium"):
         raise PolicyError('fail_on must be "high" or "medium".')
     rules: dict[str, tuple[Rule, ...]] = {}
-    for section in ("deny", "accept"):
+    for section in ("critical", "deny", "accept"):
         entries = data.get(section, [])
         if not isinstance(entries, list) or len(entries) > MAX_RULES:
             raise PolicyError(f"{section} must be a list of up to {MAX_RULES} tables.")
         rules[section] = tuple(
-            _rule(entry, f"{section} {number}", exception=section == "accept")
+            _rule(entry, f"{section} {number}", section)
             for number, entry in enumerate(entries, start=1))
-    if fail_on is None and not rules["deny"]:
-        raise PolicyError("The policy blocks nothing; set fail_on or add a deny rule.")
-    return Policy(fail_on, rules["deny"], rules["accept"])
+    if fail_on is None and not rules["deny"] and not rules["critical"]:
+        raise PolicyError(
+            "The policy has no effect; set fail_on or add a deny or critical rule.")
+    return Policy(fail_on, rules["deny"], rules["accept"], rules["critical"])
 
 
 def load_policy(path: Path) -> Policy:
@@ -173,6 +190,24 @@ def plan_date(timestamp: str | None) -> date | None:
         return None
 
 
+def critical_resources(policy: Policy, plan: Plan) -> dict[int, str]:
+    """Managed resources that the team marked, changed or not, and the first rule for each."""
+    found: dict[int, str] = {}
+    for change in plan.changes:
+        if change.mode == "managed":
+            rule = next((r for r in policy.critical if r.matches(change, moved=True)), None)
+            if rule is not None:
+                found[change.index] = rule.name
+    return found
+
+
+def unmatched_critical(policy: Policy, plan: Plan) -> tuple[str, ...]:
+    """Critical rules without any resource, which can reveal a mistake in a pattern."""
+    managed = [change for change in plan.changes if change.mode == "managed"]
+    return tuple(rule.name for rule in policy.critical
+                 if not any(rule.matches(change, moved=True) for change in managed))
+
+
 def evaluate(policy: Policy, plan: Plan, risk: RiskReport) -> PolicyResult:
     changes = {change.index: change for change in plan.changes}
     today = plan_date(plan.timestamp)
@@ -186,7 +221,7 @@ def evaluate(policy: Policy, plan: Plan, risk: RiskReport) -> PolicyResult:
         change = changes[item.resource_index]
         # An exception only lifts the threshold for a change; it never overrides a deny rule.
         denied += [PolicyMatch(change.index, rule.name)
-                   for rule in policy.deny if rule.matches(change)]
+                   for rule in policy.deny if rule.matches(change, moved=True)]
         if item.attention in blocking:
             exception = next((rule for rule in active if rule.matches(change)), None)
             if exception is None:
