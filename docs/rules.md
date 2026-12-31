@@ -340,6 +340,15 @@ Its connections are cut while it restarts.
 
 **Check:** Choose a moment when a short interruption is acceptable.
 
+### AO-AZURE-122
+
+**Something outside this plan changes** · medium
+
+A resource of `azapi` changes a setting, or runs an action, on something that already exists. The
+plan shows the request but not how things are now, so nobody can compare them.
+
+**Check:** Read the current values in Azure, and prepare how to go back.
+
 ## Microsoft Entra ID: who can sign in
 
 ### AO-ENTRA-001
