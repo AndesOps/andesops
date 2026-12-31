@@ -58,7 +58,8 @@ There is no inferred relationship simply because resource names share a prefix.
 Reference counts include redundant attribute traversals and unsupported
 reference types. They are diagnostic counters, not unique unresolved dependency
 counts. A missing edge is not proof that two resources are independent.
-Cycle detection and transitive impact analysis are not implemented here.
+Cycle detection and transitive reachability are available separately with the
+[optional impact analysis](impact-analysis.md); the direct graph does not change.
 
 ## Safety and bounds
 

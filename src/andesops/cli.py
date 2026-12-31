@@ -20,13 +20,15 @@ def main(argv: list[str] | None = None) -> int:
                       help="Fail for deletion or replacement.")
     scan.add_argument("--dependencies", action="store_true",
                       help="Include advisory root-module dependency evidence.")
+    scan.add_argument("--impact", action="store_true",
+                      help="Include advisory potential impact and its dependency evidence.")
     args = parser.parse_args(argv)
     try:
-        plan = load_plan(args.plan, include_dependencies=args.dependencies)
+        plan = load_plan(args.plan, include_dependencies=args.dependencies or args.impact)
     except PlanError as error:
         print(f"AndesOps: {error}", file=sys.stderr)
         return 3
-    report = analyze(plan, include_addresses=args.include_addresses)
+    report = analyze(plan, include_addresses=args.include_addresses, include_impact=args.impact)
     if report["analysis_status"] == "incomplete":
         code = 3
         decision = "indeterminate"
