@@ -8,6 +8,9 @@
   broad roles, remote debugging and managed identities.
 - Add five Azure rules, `AO-AZURE-113` to `117`: encryption, retention, redundancy, monitoring
   and protections.
+- Review the 1115 types of azurerm 5.16.0 and recognize the role of 476, up from 105.
+- Report deleted backups, replicas, protections and alerts (`AO-AZURE-118`), and deleted or
+  replaced network services such as public addresses and DNS zones (`AO-AZURE-002`).
 
 ## 0.1.0a4 (alpha)
 - Use the prior state in the plan to find what depended on removed resources and to cover

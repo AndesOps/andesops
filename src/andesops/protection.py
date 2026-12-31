@@ -298,7 +298,8 @@ COMPARISONS = (
            "retention_in_days", _DAYS),
           ("log_analytics_workspace_table log_analytics_workspace_table_custom_log "
            "log_analytics_workspace_table_microsoft", "total_retention_in_days", _DAYS),
-          ("mssql_database_extended_auditing_policy mssql_server_extended_auditing_policy",
+          ("mssql_database_extended_auditing_policy mssql_server_extended_auditing_policy "
+           "synapse_sql_pool_extended_auditing_policy synapse_workspace_extended_auditing_policy",
            "retention_in_days", _FOREVER),
           ("mssql_managed_instance_security_alert_policy mssql_server_security_alert_policy "
            "synapse_sql_pool_security_alert_policy synapse_workspace_security_alert_policy",

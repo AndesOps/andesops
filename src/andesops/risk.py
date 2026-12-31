@@ -44,6 +44,7 @@ RECOMMENDATIONS = {
     "AO-AZURE-115": "Confirm that it can tolerate the failure of a zone or region as you need.",
     "AO-AZURE-116": "Confirm who will notice a failure, or turn it on again after the work.",
     "AO-AZURE-117": "Confirm why the protection is reduced and what replaces it.",
+    "AO-AZURE-118": "Confirm that it is no longer needed, or what replaces it.",
 }
 
 
@@ -147,6 +148,11 @@ def _azure(change: Change, targets: list[Change]) -> Iterator[Signal]:
         elif change.operation == "create" and not target_new:
             yield Signal("medium", "AO-AZURE-003",
                          "Adds a network or name resolution rule to something that may be in use.")
+    if kind in azure.TRAFFIC_SERVICES and destructive and not target_deleted:
+        yield Signal("high", "AO-AZURE-002",
+                     "Carries or resolves network traffic and will be "
+                     + ("deleted." if action == "deleted" else
+                        "replaced, so its address or records can change."))
     if kind in azure.TRAFFIC_SETTINGS and change.operation == "update":
         yield Signal("medium", "AO-AZURE-003",
                      "Holds network or name resolution rules and will be updated.")
@@ -155,6 +161,16 @@ def _azure(change: Change, targets: list[Change]) -> Iterator[Signal]:
             yield Signal("medium", "AO-AZURE-004", f"Grants access and will be {action}.")
         elif change.operation == "update" or (change.operation == "create" and not target_new):
             yield Signal("medium", "AO-AZURE-005", "Grants or changes access.")
+    if kind in azure.IDENTITIES and destructive:
+        yield Signal("medium", "AO-AZURE-004",
+                     f"Other resources can use it to get access, and it will be {action}.")
+    if change.operation == "delete" and not target_deleted:
+        if kind in azure.PROTECTION:
+            yield Signal("high", "AO-AZURE-118",
+                         "Backs up, replicates or protects another resource and will be deleted.")
+        elif kind in azure.OVERSIGHT:
+            yield Signal("medium", "AO-AZURE-118",
+                         "Monitors, audits or governs other resources and will be deleted.")
     if kind == azure.DELETION_LOCK and destructive and not target_deleted:
         yield Signal("high", "AO-AZURE-006", f"Protects against deletion and will be {action}.")
 
@@ -169,8 +185,14 @@ def assess(plan: Plan, impact: ImpactReport) -> RiskReport:
     targets: dict[int, list[Change]] = defaultdict(list)
     for edge in graph.edges if graph is not None and not incomplete_graph else ():
         target = changes[edge.dependency_index]
-        if target.mode == "managed" and resource_type(target.address) != azure.RESOURCE_GROUP:
-            targets[edge.dependent_index].append(target)
+        kind = resource_type(target.address)
+        if target.mode != "managed" or kind == azure.RESOURCE_GROUP:
+            continue
+        # A private endpoint acts on the service that it connects, not on its subnet.
+        if (kind == "azurerm_subnet" and resource_type(changes[edge.dependent_index].address)
+                == "azurerm_private_endpoint"):
+            continue
+        targets[edge.dependent_index].append(target)
     assessments = []
     for change in plan.changes:
         if change.mode != "managed" or change.operation in ("no-op", "read", "unsupported"):
