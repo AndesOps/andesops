@@ -7,6 +7,7 @@ from pathlib import Path
 
 from andesops.dependencies import DependencyGraph, build_graph
 
+TAG_ATTRIBUTES = frozenset({"tags", "tags_all"})
 MAX_PLAN_BYTES = 32 * 1024 * 1024
 
 ACTIONS = {
@@ -35,6 +36,7 @@ class Change:
     moved: bool
     mode: str
     deposed: bool = False
+    tags_only: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +69,18 @@ def _has_unknown(value: object) -> bool:
     if isinstance(value, list):
         return any(_has_unknown(v) for v in value)
     raise PlanError("Invalid unknown-value mask.")
+
+
+def _tags_only(change: dict[str, object]) -> bool:
+    """Compare attributes without retaining them; only this boolean leaves the parser."""
+    before, after = change.get("before"), change.get("after")
+    unknown = change.get("after_unknown", {})
+    if not (isinstance(before, dict) and isinstance(after, dict) and isinstance(unknown, dict)):
+        return False
+    changed = {
+        name for name in before.keys() | after.keys() if before.get(name) != after.get(name)
+    } | {name for name, mask in unknown.items() if _has_unknown(mask)}
+    return bool(changed) and changed <= TAG_ATTRIBUTES
 
 
 def _valid_address(value: object) -> bool:
@@ -123,7 +137,7 @@ def parse_plan(raw: object, *, include_dependencies: bool = False) -> Plan:
         changes.append(
             Change(
                 index, address, operation, unknown, "previous_address" in entry, mode,
-                "deposed" in entry,
+                "deposed" in entry, operation == "update" and _tags_only(change),
             )
         )
     # Deferred work may not appear in the planned changes. Never pass a strict gate.

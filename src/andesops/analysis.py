@@ -5,13 +5,14 @@ from typing import Any
 
 from andesops.impact import build_impact
 from andesops.plan import Plan
+from andesops.risk import DESTRUCTIVE, assess
 
-DESTRUCTIVE = frozenset({"delete", "replace-delete-first", "replace-create-first"})
 MANAGEMENT = frozenset({"forget", "create-then-forget"})
 
 
 def analyze(
     plan: Plan, *, include_addresses: bool = False, include_impact: bool = False,
+    include_risk: bool = False,
 ) -> dict[str, Any]:
     counts = Counter(change.operation for change in plan.changes)
     findings: list[dict[str, Any]] = []
@@ -100,8 +101,39 @@ def analyze(
                 "Graph findings are advisory and do not affect the destructive-change gate.",
             ],
         }
-    if include_impact:
-        impact = build_impact(plan)
+    impact = build_impact(plan) if include_impact or include_risk else None
+    if include_risk and impact is not None:
+        risk = assess(plan, impact)
+        by_index = {change.index: change for change in plan.changes}
+        items: list[dict[str, Any]] = []
+        for assessment in risk.assessments:
+            item_entry: dict[str, Any] = {
+                "resource_index": assessment.resource_index,
+                "operation": assessment.operation,
+                "attention": assessment.attention,
+                "rule_id": assessment.rule_id,
+                "reason": assessment.reason,
+                "direct_dependents": assessment.direct_dependents,
+                "total_dependents": assessment.total_dependents,
+                "dependents_are_lower_bound": assessment.lower_bound,
+            }
+            if include_addresses:
+                item_entry["address"] = by_index[assessment.resource_index].address
+            items.append(item_entry)
+        report["risk_assessment"] = {
+            "schema_version": "0.1",
+            "overall_attention": risk.overall,
+            "plan_incomplete": incomplete,
+            "counts": risk.counts,
+            "changes": items,
+            "limitations": [
+                "Attention orders human review; it is not a probability, score or prediction.",
+                "Only operations, observed dependents and tag-only updates are considered.",
+                "Resource types, environments and other attribute values are not considered.",
+                "Low attention does not mean that a change is safe.",
+            ],
+        }
+    if include_impact and impact is not None:
         by_index = {change.index: change for change in plan.changes}
         seeds: list[dict[str, Any]] = []
         affected_indices: set[int] = set()
