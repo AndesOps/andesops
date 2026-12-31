@@ -5,6 +5,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from andesops.dependencies import DependencyGraph, build_graph
+
 MAX_PLAN_BYTES = 32 * 1024 * 1024
 
 ACTIONS = {
@@ -32,6 +34,7 @@ class Change:
     unknown_values: bool
     moved: bool
     mode: str
+    deposed: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,6 +43,7 @@ class Plan:
     complete: bool | None
     errored: bool
     unsupported: bool
+    dependency_graph: DependencyGraph | None = None
 
 
 def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -74,7 +78,7 @@ def _valid_address(value: object) -> bool:
     )
 
 
-def parse_plan(raw: object) -> Plan:
+def parse_plan(raw: object, *, include_dependencies: bool = False) -> Plan:
     if not isinstance(raw, dict):
         raise PlanError("Expected a JSON plan object.")
     version = raw.get("format_version")
@@ -117,15 +121,20 @@ def parse_plan(raw: object) -> Plan:
             raise PlanError("Invalid previous resource address.")
         unknown = _has_unknown(change["after_unknown"]) if "after_unknown" in change else False
         changes.append(
-            Change(index, address, operation, unknown, "previous_address" in entry, mode)
+            Change(
+                index, address, operation, unknown, "previous_address" in entry, mode,
+                "deposed" in entry,
+            )
         )
     # Deferred work may not appear in the planned changes. Never pass a strict gate.
     if raw.get("deferred_changes"):
         unsupported = True
-    return Plan(tuple(changes), complete, errored, unsupported)
+    normalized = tuple(changes)
+    graph = build_graph(raw, normalized) if include_dependencies else None
+    return Plan(normalized, complete, errored, unsupported, graph)
 
 
-def load_plan(path: Path) -> Plan:
+def load_plan(path: Path, *, include_dependencies: bool = False) -> Plan:
     try:
         with path.open("rb") as source:
             raw = source.read(MAX_PLAN_BYTES + 1)
@@ -136,7 +145,7 @@ def load_plan(path: Path) -> Plan:
             object_pairs_hook=_unique_object,
             parse_constant=_reject_constant,
         )
-        return parse_plan(data)
+        return parse_plan(data, include_dependencies=include_dependencies)
     except (OSError, UnicodeError, ValueError, RecursionError):
         # Never print original exceptions: they can expose paths or plan content.
         raise PlanError("Unable to read or parse the plan.") from None

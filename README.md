@@ -5,7 +5,8 @@
 Infrastructure change intelligence for Terraform and cloud infrastructure.
 
 AndesOps is in private development. This first increment is an offline, deterministic
-Terraform JSON plan classifier, not an outage predictor or a full security scanner.
+Terraform JSON plan classifier with optional dependency evidence, not an outage
+predictor or a full security scanner.
 
 ## Quickstart
 
@@ -48,6 +49,32 @@ Resource values are never emitted in reports. Resource addresses are excluded
 by default; `--include-addresses` explicitly opts in and may expose identifiers.
 Never publish raw Terraform plans or state, even if marked sensitive.
 
+## Dependency evidence (experimental)
+
+```bash
+andesops scan --plan tests/fixtures/dependencies.plan.json --dependencies
+```
+
+The opt-in flag adds a versioned `dependency_graph` object without changing the
+default report or gate semantics. An edge points from a dependent resource index
+to a dependency resource index; its evidence identifies a direct configuration
+reference or an explicit `depends_on` entry when present. It is **not** proof of
+runtime connectivity, failure propagation or a future outage.
+
+The initial scope is limited to uniquely matched, unindexed root-module resource
+declarations in the plan. Indexed, moved, deposed, duplicate and child-module
+resources are not mapped; locals, variables, module outputs, dynamic blocks and
+prior-state relationships are not resolved. Exact equality is used rather than
+guessing from reference prefixes. Terraform may emit redundant traversal entries,
+so unmatched entries are not a count of missing dependencies. The graph is always
+partial when configuration is available, and otherwise reports not available.
+
+The synthetic fixture models a resource group, virtual network, subnet and network
+interface. It does not contact Azure or provision resources. Real Terraform
+fixtures and transitive impact analysis are future work.
+
+See [dependency evidence contract](docs/dependency-graph.md).
+
 ## Development
 
 ```bash
@@ -60,7 +87,7 @@ mypy src
 ## Roadmap
 
 - Foundation: plan classification, CLI, synthetic fixtures and CI.
-- Dependency intelligence: conservative graph with provenance.
+- Dependency intelligence: initial root-module graph; transitive impact and expanded coverage next.
 - Azure risk rules: evidence-based checks with explicit coverage.
 - CI adapters and verified Terraform/OpenTofu compatibility.
 

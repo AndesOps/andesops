@@ -18,9 +18,11 @@ def main(argv: list[str] | None = None) -> int:
                       help="Include resource addresses; may reveal sensitive identifiers.")
     scan.add_argument("--fail-on-destructive", action="store_true",
                       help="Fail for deletion or replacement.")
+    scan.add_argument("--dependencies", action="store_true",
+                      help="Include advisory root-module dependency evidence.")
     args = parser.parse_args(argv)
     try:
-        plan = load_plan(args.plan)
+        plan = load_plan(args.plan, include_dependencies=args.dependencies)
     except PlanError as error:
         print(f"AndesOps: {error}", file=sys.stderr)
         return 3
