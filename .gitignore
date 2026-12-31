@@ -24,3 +24,4 @@ plan.json
 !tests/fixtures/synthetic.plan.json
 !tests/fixtures/dependencies.plan.json
 !tests/fixtures/terraform-modules/change.plan.json
+!tests/fixtures/azurerm/*.plan.json

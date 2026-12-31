@@ -19,7 +19,7 @@ A seed is a managed resource change with operation create, update, delete,
 either replacement order, forget, or create-then-forget. Forget means a change in
 management ownership, not necessarily destruction. Read/no-op operations,
 including moves without other changes, do not seed impact. Ambiguous, moved,
-deposed, removed-from-configuration and other unmapped seeds remain
+deposed, ambiguous and other unmapped seeds remain
 visible as not mapped, subject to the report's seed budget.
 
 The dependency graph points from a dependent to its dependency. The impact

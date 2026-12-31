@@ -1,0 +1,20 @@
+# Example policy: andesops scan --plan plan.json --policy andesops.toml
+version = 1
+
+# Block when any change needs at least this attention: "high" or "medium".
+fail_on = "high"
+
+# Always block these, whatever their attention. All conditions in a rule must match.
+[[deny]]
+name = "Production databases are never deleted by a pipeline"
+operations = ["delete", "replace"]
+types = ["azurerm_mssql_*", "azurerm_postgresql_*"]
+addresses = ["module.production.*"]
+
+# Let a known change pass the fail_on threshold until a date. It never overrides a deny rule.
+[[accept]]
+name = "Lab network rename"
+operations = ["replace"]
+addresses = ["azurerm_virtual_network.lab", "azurerm_subnet.lab[*]"]
+reason = "The lab network is empty and is recreated on purpose."
+expires = 2027-01-31

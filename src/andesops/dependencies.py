@@ -1,4 +1,4 @@
-"""Conservative, plan-only dependency evidence across instances and modules."""
+"""Conservative, plan-only dependency evidence from configuration and prior state."""
 
 from __future__ import annotations
 
@@ -23,9 +23,15 @@ MAX_RESOLUTION_STEPS = 1_000_000
 
 # One (call name, instance key) pair per module level; the root module is ().
 Scope = tuple[tuple[str, str], ...]
-# (resource index, whether a module boundary was crossed to reach it)
-Target = tuple[int, bool]
+# (resource index, evidence kind when the reference passed through something else, or "")
+Target = tuple[int, str]
 Group = list[str] | None
+# Travels with the targets of a resource whose configuration could not be fully followed.
+GAP: Target = (-1, "")
+MODULE = "module_reference"
+DATA = "data_source_reference"
+STATE = "prior_state"
+REMOVABLE = frozenset({"delete", "forget"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +49,7 @@ class DependencyGraph:
     unresolved_reference_groups: int = 0
     unmatched_reference_entries: int = 0
     unresolved_local_references: int = 0
+    unresolved_dependent_count: int = 0
     invalid_reference_groups: int = 0
     budget_exhausted: bool = False
 
@@ -99,6 +106,12 @@ def _split_address(address: str) -> tuple[Scope, str, str] | None:
     return tuple(scope), resource[1], resource[2] or ""
 
 
+def resource_type(address: str) -> str:
+    """Return the type in a managed resource address, or an empty string."""
+    parts = _split_address(address)
+    return "" if parts is None or parts[1].startswith("data.") else parts[1].split(".")[0]
+
+
 def _reference_chains(group: list[str]) -> Iterator[list[str]]:
     """Group each traversal with the shorter steps Terraform emits right after it."""
     chain: list[str] = []
@@ -142,13 +155,50 @@ def _declarations(module: dict[str, Any]) -> dict[str, dict[str, Any]]:
     }
 
 
+def _state_records(raw: dict[str, object]) -> dict[str, tuple[str, ...]]:
+    """Read which resources each existing object depends on, never its attribute values.
+
+    Terraform records every ancestor, not only direct dependencies. While planning it
+    merges the dependencies of the last apply with those of the current configuration,
+    so the record also covers references through locals and removed resources.
+    """
+    records: dict[str, tuple[str, ...]] = {}
+    repeated: set[str] = set()
+    entries = 0
+    values = _mapping(_mapping(raw.get("prior_state")).get("values"))
+    stack = [_mapping(values.get("root_module"))]
+    while stack:
+        module = stack.pop()
+        children, resources = module.get("child_modules"), module.get("resources")
+        if isinstance(children, list):
+            stack.extend(_mapping(child) for child in children)
+        for item in resources if isinstance(resources, list) else []:
+            resource = _mapping(item)
+            address = resource.get("address")
+            group = _reference_group(resource.get("depends_on", []))
+            if not isinstance(address, str) or "deposed_key" in resource or group is None:
+                continue
+            entries += len(group)
+            if entries > MAX_REFERENCE_ENTRIES:
+                return {}
+            if address in records:
+                repeated.add(address)
+            records[address] = tuple(group)
+    return {address: found for address, found in records.items() if address not in repeated}
+
+
 class _Exhausted(Exception):
     """A processing budget was reached; evidence collected so far is retained."""
 
 
 class _Resolver:
-    def __init__(self, root: dict[str, Any], changes: tuple[Change, ...]) -> None:
+    def __init__(
+        self, root: dict[str, Any], changes: tuple[Change, ...],
+        records: dict[str, tuple[str, ...]],
+    ) -> None:
         self.root = root
+        self.records = records
+        self.removed: dict[int, Change] = {}
         self.nodes: dict[tuple[Scope, str], dict[str, Change]] = defaultdict(dict)
         self.children: dict[tuple[Scope, str], set[str]] = defaultdict(set)
         self.within: dict[Scope, set[int]] = defaultdict(set)
@@ -177,12 +227,26 @@ class _Resolver:
         if path not in self.declared:
             self.declared[path] = _declarations(self.module(scope))
         declaration = self.declared[path].get(base)
+        if declaration is None and self._was_removed(change, scope, base):
+            self.nodes[scope, base][key] = change
+            self.removed[change.index] = change
+            return
         if declaration is None or declaration["mode"] != change.mode:
             return
         self.nodes[scope, base][key] = change
         for depth in range(len(scope)):
             self.children[scope[:depth], scope[depth][0]].add(scope[depth][1])
             self.within[scope[: depth + 1]].add(change.index)
+
+    def _was_removed(self, change: Change, scope: Scope, base: str) -> bool:
+        """Accept only objects recorded in state whose declaration is really gone."""
+        declared = self.module(scope).get("resources", [])
+        return (
+            change.operation in REMOVABLE
+            and change.address in self.records
+            and isinstance(declared, list)
+            and not any(_mapping(item).get("address", base) == base for item in declared)
+        )
 
     def module(self, scope: Scope) -> dict[str, Any]:
         module = self.root
@@ -205,7 +269,7 @@ class _Resolver:
         targets: set[Target] = set()
         if group is None:
             self.invalid += 1
-            return targets
+            return {GAP}
         for chain in _reference_chains(group):
             for reference in chain:
                 self.seen += 1
@@ -219,8 +283,10 @@ class _Resolver:
                     break
                 self.unmatched += 1
             else:
-                self.unresolved_locals += chain[0].startswith("local.")
-        if group and not targets:
+                if chain[0].startswith("local."):
+                    self.unresolved_locals += 1
+                    targets.add(GAP)
+        if group and not targets - {GAP}:
             self.unresolved += 1
         return targets
 
@@ -233,10 +299,26 @@ class _Resolver:
             instances = self.nodes.get((scope, match[1]), {})
             if match[2] is None:
                 # Terraform omits dynamic keys, so this covers every known instance.
-                return {(change.index, False) for change in instances.values()} or None
+                if instances:
+                    return {(change.index, "") for change in instances.values()}
+                return self._data_source(scope, match[1])
             if match[2] in instances:
-                return {(instances[match[2]].index, False)}
+                return {(instances[match[2]].index, "")}
         return None
+
+    def _data_source(self, scope: Scope, base: str) -> frozenset[Target] | None:
+        """Follow a data source that was already read and so has no change entry."""
+        path = tuple(name for name, _ in scope)
+        if path not in self.declared:
+            self.declared[path] = _declarations(self.module(scope))
+        declaration = self.declared[path].get(base)
+        if declaration is None or declaration["mode"] != "data":
+            return None
+        groups = list(_resource_groups(declaration))
+        return self._crossing(
+            (scope, "data", base), scope,
+            [group for kind, group in groups if kind != "explicit_depends_on"],
+            [group for kind, group in groups if kind == "explicit_depends_on"], DATA)
 
     def _variable(self, scope: Scope, name: str) -> frozenset[Target] | None:
         if not scope:
@@ -266,7 +348,7 @@ class _Resolver:
             if explicit and output is None:
                 inside = self.within.get(child, set())
                 self._spend(len(inside))
-                targets |= {(index, True) for index in inside}
+                targets |= {(index, MODULE) for index in inside}
                 continue
             for item in [output] if output is not None else sorted(outputs):
                 config = _mapping(outputs[item])
@@ -279,7 +361,7 @@ class _Resolver:
 
     def _crossing(
         self, cache_key: tuple[Scope, str, str], scope: Scope,
-        references: list[Group], depends_on: list[Group],
+        references: list[Group], depends_on: list[Group], kind: str = MODULE,
     ) -> frozenset[Target]:
         if cache_key not in self.cache:
             self.cache[cache_key] = frozenset()  # Terminates malformed cyclic input.
@@ -288,7 +370,8 @@ class _Resolver:
                 found |= self.resolve(scope, group)
             for group in depends_on:
                 found |= self.resolve(scope, group, explicit=True)
-            self.cache[cache_key] = frozenset((index, True) for index, _ in found)
+            self.cache[cache_key] = frozenset(
+                (index, kind if index >= 0 else "") for index, _ in found)
         return self.cache[cache_key]
 
     def inherited(self, scope: Scope) -> Iterator[tuple[str, set[Target]]]:
@@ -303,6 +386,71 @@ class _Resolver:
                 yield "module_reference", self.resolve(parent, group)
 
 
+def _shared_instance(source: Scope, target: Scope) -> bool:
+    """A module instance cannot depend on another instance of the same call."""
+    for (name, key), (other, other_key) in zip(source, target, strict=False):
+        if name != other:
+            return True
+        if key != other_key:
+            return False
+    return True
+
+
+def _add_state_evidence(
+    resolver: _Resolver, incomplete: set[int], evidence: dict[tuple[int, int], set[str]],
+) -> None:
+    """Add recorded dependencies only where the configuration cannot answer.
+
+    That is the case for removed resources and for resources with an unresolved
+    reference. Recorded ancestors already reachable through other edges are skipped,
+    so that indirect dependencies are not reported as direct ones.
+    """
+    if not incomplete and not resolver.removed:
+        return
+    nodes: list[tuple[Scope, Change]] = []
+    by_config: dict[str, list[tuple[Scope, Change]]] = defaultdict(list)
+    for (scope, base), instances in resolver.nodes.items():
+        prefix = "".join(f"module.{name}." for name, _ in scope)
+        for change in instances.values():
+            nodes.append((scope, change))
+            by_config[prefix + base].append((scope, change))
+    direct: dict[int, set[int]] = defaultdict(set)
+    for pair in evidence:
+        direct[pair[0]].add(pair[1])
+
+    def recorded(change: Change) -> tuple[str, ...]:
+        return resolver.records.get(change.address, ())
+
+    # Dependencies come before their dependents, because each record lists all ancestors.
+    nodes.sort(key=lambda node: (len(recorded(node[1])), node[1].index))
+    reachable: dict[int, set[int]] = {}
+    for scope, change in nodes:
+        source = change.index
+        reached: set[int] = set()
+        for index in direct[source]:
+            reached |= {index} | reachable.get(index, set())
+        everything = source in incomplete or source in resolver.removed
+        candidates = {
+            target.index: target
+            for address in recorded(change)
+            for other, target in by_config.get(address, ())
+            if target.index != source and _shared_instance(scope, other)
+            and (everything or target.index in resolver.removed)
+        }
+        resolver._spend(len(recorded(change)) + len(candidates))
+        for target in sorted(
+            candidates.values(), key=lambda item: (-len(recorded(item)), item.index)
+        ):
+            if target.index in reached:
+                continue
+            if len(evidence) >= MAX_GRAPH_EDGES:
+                raise _Exhausted
+            evidence[source, target.index].add(STATE)
+            reached |= {target.index} | reachable.get(target.index, set())
+        resolver._spend(len(reached))
+        reachable[source] = reached
+
+
 def build_graph(raw: dict[str, object], changes: tuple[Change, ...]) -> DependencyGraph:
     config = raw.get("configuration")
     if not isinstance(config, dict) or not isinstance(config.get("root_module"), dict):
@@ -311,12 +459,16 @@ def build_graph(raw: dict[str, object], changes: tuple[Change, ...]) -> Dependen
     if not isinstance(root.get("resources", []), list):
         return DependencyGraph(available=False)
 
-    resolver = _Resolver(root, changes)
+    records = _state_records(raw)
+    resolver = _Resolver(root, changes, records)
     evidence: dict[tuple[int, int], set[str]] = defaultdict(set)
     inherited: dict[Scope, list[tuple[str, set[Target]]]] = {}
+    incomplete: set[int] = set()
     exhausted = False
     try:
         for (scope, base), instances in resolver.nodes.items():
+            if any(change.index in resolver.removed for change in instances.values()):
+                continue
             if scope not in inherited:
                 inherited[scope] = list(resolver.inherited(scope))
             declaration = resolver.declared[tuple(name for name, _ in scope)][base]
@@ -327,15 +479,19 @@ def build_graph(raw: dict[str, object], changes: tuple[Change, ...]) -> Dependen
             for kind, targets in found:
                 for source in instances.values():
                     resolver._spend(len(targets))
-                    for index, crossed in sorted(targets):
+                    for index, crossing in sorted(targets):
+                        if index == GAP[0]:
+                            incomplete.add(source.index)
+                            continue
                         if index == source.index:
                             continue
                         pair = (source.index, index)
                         if pair not in evidence and len(evidence) >= MAX_GRAPH_EDGES:
                             raise _Exhausted
                         evidence[pair].add(
-                            "module_reference"
-                            if crossed and kind == "configuration_reference" else kind)
+                            crossing
+                            if crossing and kind == "configuration_reference" else kind)
+        _add_state_evidence(resolver, incomplete, evidence)
     except _Exhausted:
         exhausted = True
 
@@ -350,6 +506,8 @@ def build_graph(raw: dict[str, object], changes: tuple[Change, ...]) -> Dependen
         unresolved_reference_groups=resolver.unresolved,
         unmatched_reference_entries=resolver.unmatched,
         unresolved_local_references=resolver.unresolved_locals,
+        unresolved_dependent_count=sum(
+            change.index in incomplete and change.address not in records for change in changes),
         invalid_reference_groups=resolver.invalid,
         budget_exhausted=exhausted,
     )

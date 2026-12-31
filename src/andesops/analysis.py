@@ -5,14 +5,15 @@ from typing import Any
 
 from andesops.impact import build_impact
 from andesops.plan import Plan
-from andesops.risk import DESTRUCTIVE, assess
+from andesops.policy import Policy, evaluate
+from andesops.risk import DESTRUCTIVE, RECOMMENDATIONS, assess
 
 MANAGEMENT = frozenset({"forget", "create-then-forget"})
 
 
 def analyze(
     plan: Plan, *, include_addresses: bool = False, include_impact: bool = False,
-    include_risk: bool = False,
+    include_risk: bool = False, policy: Policy | None = None,
 ) -> dict[str, Any]:
     counts = Counter(change.operation for change in plan.changes)
     findings: list[dict[str, Any]] = []
@@ -71,9 +72,9 @@ def analyze(
                 node["address"] = change.address
             nodes.append(node)
         report["dependency_graph"] = {
-            "schema_version": "0.2",
+            "schema_version": "0.3",
             "status": "partial" if graph.available else "not_available",
-            "scope": "module_and_instance_configuration_evidence",
+            "scope": "configuration_and_prior_state_evidence",
             "plan_incomplete": incomplete,
             "nodes": nodes,
             "edges": [
@@ -88,12 +89,14 @@ def analyze(
             "unresolved_reference_groups": graph.unresolved_reference_groups,
             "unmatched_reference_entries": graph.unmatched_reference_entries,
             "unresolved_local_references": graph.unresolved_local_references,
+            "unresolved_dependent_count": graph.unresolved_dependent_count,
             "invalid_reference_groups": graph.invalid_reference_groups,
             "budget_exhausted": graph.budget_exhausted,
             "limitations": [
-                "Configuration evidence only; no runtime dependency or outage assertion.",
-                "Moved, deposed, ambiguous and undeclared resources are excluded.",
-                "References through locals are not resolved; Terraform does not export them.",
+                "Plan evidence only; no runtime dependency or outage assertion.",
+                "Moved, deposed and ambiguous resources are excluded.",
+                "Undeclared resources are included only if the prior state records them.",
+                "References through locals are covered only for resources in the prior state.",
                 "Dynamic blocks, lifecycle rules and provisioners are not covered.",
                 "References to a whole resource or dynamic key cover all of its instances.",
                 "Unmatched entries may include redundant attribute traversals.",
@@ -101,6 +104,7 @@ def analyze(
                 "Graph findings are advisory and do not affect the destructive-change gate.",
             ],
         }
+    include_risk = include_risk or policy is not None
     impact = build_impact(plan) if include_impact or include_risk else None
     if include_risk and impact is not None:
         risk = assess(plan, impact)
@@ -111,8 +115,21 @@ def analyze(
                 "resource_index": assessment.resource_index,
                 "operation": assessment.operation,
                 "attention": assessment.attention,
-                "rule_id": assessment.rule_id,
-                "reason": assessment.reason,
+                # The first signal, which decides the attention.
+                "rule_id": assessment.signals[0].rule_id,
+                "reason": assessment.signals[0].reason,
+                "signals": [
+                    {
+                        "attention": signal.attention,
+                        "rule_id": signal.rule_id,
+                        "reason": signal.reason,
+                        "recommendation": RECOMMENDATIONS.get(signal.rule_id),
+                    }
+                    for signal in assessment.signals
+                ],
+                "action_reason": by_index[assessment.resource_index].action_reason,
+                "replacement_attributes": list(
+                    by_index[assessment.resource_index].replacement_attributes),
                 "direct_dependents": assessment.direct_dependents,
                 "total_dependents": assessment.total_dependents,
                 "dependents_are_lower_bound": assessment.lower_bound,
@@ -121,18 +138,37 @@ def analyze(
                 item_entry["address"] = by_index[assessment.resource_index].address
             items.append(item_entry)
         report["risk_assessment"] = {
-            "schema_version": "0.1",
+            "schema_version": "0.2",
             "overall_attention": risk.overall,
             "plan_incomplete": incomplete,
             "counts": risk.counts,
             "changes": items,
             "limitations": [
                 "Attention orders human review; it is not a probability, score or prediction.",
-                "Only operations, observed dependents and tag-only updates are considered.",
-                "Resource types, environments and other attribute values are not considered.",
+                "Rules use operations, observed dependents, tag-only updates and Azure types.",
+                "Environments and attribute values, such as rule contents, are not considered.",
+                "Recommendations are general advice; AndesOps did not check any of them.",
                 "Low attention does not mean that a change is safe.",
             ],
         }
+        if policy is not None:
+            result = evaluate(policy, plan, risk)
+
+            def matched(index: int, **extra: str) -> dict[str, Any]:
+                entry: dict[str, Any] = {"resource_index": index, **extra}
+                if include_addresses:
+                    entry["address"] = by_index[index].address
+                return entry
+
+            report["policy"] = {
+                "schema_version": "0.1",
+                "fail_on": result.fail_on,
+                "blocked": result.blocked,
+                "denied": [matched(m.resource_index, rule=m.rule) for m in result.denied],
+                "above_threshold": [matched(index) for index in result.above_threshold],
+                "accepted": [matched(m.resource_index, rule=m.rule) for m in result.accepted],
+                "inactive_exceptions": list(result.inactive_exceptions),
+            }
     if include_impact and impact is not None:
         by_index = {change.index: change for change in plan.changes}
         seeds: list[dict[str, Any]] = []
