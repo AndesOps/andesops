@@ -4,6 +4,9 @@
 - Explain why each rule matters and what to do, and rewrite the README and contribution guide.
 - Say when a network control acts on a critical resource, such as a security rule on the subnet
   that its group protects.
+- Follow DNS, network peerings, load balancers and private endpoints to critical resources.
+- Report less capacity (`AO-AZURE-119`): smaller sizes, fewer instances, less storage or lower
+  scaling limits. Report the restart that a new size needs (`AO-AZURE-120`).
 
 ## 0.1.0a5 (alpha)
 - Add a Markdown summary (`--format markdown`).

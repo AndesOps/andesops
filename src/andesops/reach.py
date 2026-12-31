@@ -17,6 +17,10 @@ def _pairs(text: str) -> dict[str, frozenset[str]]:
             for line in text.strip().splitlines()}
 
 
+def _types(text: str) -> frozenset[str]:
+    return frozenset(f"azurerm_{name}" for name in text.split())
+
+
 # A part, and the resource whose behavior it defines.
 PARTS = _pairs("""
 network_security_rule network_security_group
@@ -27,6 +31,8 @@ firewall_nat_rule_collection firewall
 firewall_network_rule_collection firewall
 firewall_policy_rule_collection_group firewall_policy
 private_dns_resolver_forwarding_rule private_dns_resolver_dns_forwarding_ruleset
+virtual_network_gateway_connection virtual_network_gateway
+lb_backend_address_pool_address lb_backend_address_pool
 cosmosdb_postgresql_firewall_rule cosmosdb_postgresql_cluster
 horizondb_firewall_rule horizondb_cluster
 mongo_cluster_firewall_rule mongo_cluster
@@ -40,18 +46,54 @@ storage_account_network_rules storage_account
 synapse_firewall_rule synapse_workspace
 """)
 
-# An association, and the resource that receives the control it applies.
+# An association, and the resource that receives the control it applies. The traffic between
+# networks, and the one that a load balancer distributes, is received in the same way.
 JOINS = _pairs("""
 subnet_network_security_group_association subnet
 subnet_route_table_association subnet
 subnet_nat_gateway_association subnet
 network_interface_security_group_association network_interface
+network_interface_application_security_group_association network_interface
+network_interface_backend_address_pool_association network_interface
+network_interface_nat_rule_association network_interface
+network_interface_application_gateway_backend_address_pool_association network_interface
 nat_gateway_public_ip_association nat_gateway
 nat_gateway_public_ip_prefix_association nat_gateway
 private_dns_resolver_virtual_network_link virtual_network
+private_dns_zone_virtual_network_link virtual_network
+virtual_network_peering virtual_network
+databricks_virtual_network_peering virtual_network
+virtual_hub_connection virtual_network
+lb_rule lb_backend_address_pool
+lb_outbound_rule lb_backend_address_pool
+lb_nat_rule lb_backend_address_pool
+cdn_frontdoor_route cdn_frontdoor_origin_group
 """)
 
-_ACTS_ON = PARTS | JOINS
+# They act on this resource, but not on everything that uses it: one DNS record does not
+# change the others, and one rule of a load balancer only affects its own backends.
+MEMBERS = _pairs("""
+lb_rule lb
+lb_outbound_rule lb
+lb_nat_rule lb
+lb_probe lb
+traffic_manager_azure_endpoint traffic_manager_profile
+cdn_frontdoor_route cdn_frontdoor_endpoint
+cdn_frontdoor_origin cdn_frontdoor_origin_group
+""") | {f"azurerm_{scope}dns_{kind}_record": frozenset({f"azurerm_{scope}dns_zone"})
+        for scope, names in (("", "a aaaa caa cname mx ns ptr srv txt"),
+                             ("private_", "a aaaa cname mx ptr srv txt"))
+        for kind in names.split()}
+
+# They lead traffic to whatever service they refer to.
+POINTERS = frozenset(name for name in MEMBERS if name.endswith("_record")) | _types(
+    "private_endpoint traffic_manager_azure_endpoint cdn_frontdoor_origin")
+
+# What a pointer refers to for another reason than sending traffic to it.
+_NOT_POINTED = _types("""
+resource_group virtual_network subnet application_security_group dns_zone private_dns_zone lb
+traffic_manager_profile cdn_frontdoor_profile cdn_frontdoor_origin_group user_assigned_identity
+""")
 
 
 class Reach:
@@ -68,21 +110,35 @@ class Reach:
         self._cache: dict[int, frozenset[int]] = {}
         self._steps = 0
 
-    def _targets(self, index: int) -> list[int]:
-        kinds = _ACTS_ON.get(self.kinds[index], frozenset())
-        return [item for item in self.dependencies[index] if self.kinds[item] in kinds]
+    def _acts(self, source: int, target: int, *tables: dict[str, frozenset[str]]) -> bool:
+        return any(self.kinds[target] in table.get(self.kinds[source], ()) for table in tables)
+
+    def _points(self, source: int, target: int) -> bool:
+        return self.kinds[source] in POINTERS and self.kinds[target] not in _NOT_POINTED
+
+    def _controls(self, source: int, target: int) -> bool:
+        """Whether the source depends on the target to act on it, not to use it."""
+        return (self._acts(source, target, PARTS, JOINS, MEMBERS)
+                or self._points(source, target))
+
+    def _pointed(self, index: int) -> list[int]:
+        return [item for item in self.dependencies[index] if self._points(index, item)]
 
     def _walk(self, start: int) -> frozenset[int] | None:
         if start in self._cache:
             return self._cache[start]
         seen, pending = {start}, [start]
+        pointed: set[int] = set()
         while pending:
             current = pending.pop()
-            # Other controls of the same resource depend on it, but this one does not change them.
+            # Other controls of the same resource depend on it, but this one does not change
+            # them. The members of a group do receive its changes.
             following = [item for item in self.dependents[current]
-                         if self.kinds[current] not in _ACTS_ON.get(self.kinds[item], ())]
-            if self.kinds[current] in JOINS:
-                following += self._targets(current)
+                         if self._acts(item, current, MEMBERS)
+                         or not self._controls(item, current)]
+            following += [item for item in self.dependencies[current]
+                          if self._acts(current, item, JOINS)]
+            pointed.update(self._pointed(current))
             self._steps += len(self.dependents[current]) + len(self.dependencies[current])
             if self._steps > MAX_STEPS:
                 return None
@@ -90,13 +146,14 @@ class Reach:
                 if item not in seen:
                     seen.add(item)
                     pending.append(item)
-        self._cache[start] = frozenset(seen)
+        self._cache[start] = frozenset(seen | pointed)
         return self._cache[start]
 
     def of(self, index: int) -> frozenset[int] | None:
         """Everything that the change can act on, or None if the plan is too large."""
-        found: set[int] = set()
-        for start in (index, *self._targets(index)):
+        found = {item for item in self.dependencies[index] if self._acts(index, item, MEMBERS)}
+        for start in (index, *(item for item in self.dependencies[index]
+                               if self._acts(index, item, PARTS))):
             reached = self._walk(start)
             if reached is None:
                 return None

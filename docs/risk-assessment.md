@@ -77,6 +77,8 @@ Securing a resource, or leaving a weak setting as it was, reports nothing.
 | `AO-AZURE-115` | medium | Fewer copies, zones, regions or replicas |
 | `AO-AZURE-116` | medium | An alert, audit or log is turned off; high for alerts of severity 0 or 1 |
 | `AO-AZURE-117` | high | A web or network firewall blocks less, immutability is reduced, or an app stops asking to sign in; medium for threat detection, DDoS plans and secure startup |
+| `AO-AZURE-119` | medium | A smaller size or lower tier; fewer instances, units or processors; less storage; or a lower scaling limit |
+| `AO-AZURE-120` | medium | A virtual machine or a flexible database server changes its size, which restarts it |
 
 Rules marked with * also apply to new resources. The others do not, because Azure enables
 several of these settings by default and every new resource would be reported; use a static
@@ -95,12 +97,20 @@ one, so a denial in another rule is not considered.
 Retention follows the meaning of each service: where zero means forever, moving from 90 to 0
 is not reported. Leaving a single zone is not a loss of redundancy.
 
+Sizes are compared by the processors in their name, such as 4 in `Standard_D4s_v5`, and by the
+order of the tiers of each service. A newer series with the same processors is not a reduction.
+Moving from a general series to a burstable one is, because it cannot use its processors all
+the time. Two sizes without a clear order, such as the DTU and vCore models of a database, are
+reported as undetermined.
+
 The [access settings](../src/andesops/settings.py), the
-[protection settings](../src/andesops/protection.py) and the [types](../src/andesops/azure.py)
+[protection settings](../src/andesops/protection.py), the
+[capacity settings](../src/andesops/capacity.py) and the [types](../src/andesops/azure.py)
 are explicit lists, checked against the azurerm 5.16.0 schema. Known gaps: other ports; addresses in App
 Service restrictions, IoT DPS filters, Oracle databases and Batch node management; default
 actions of App Service deployment sites; Azure Firewall rules; customer-managed keys that are
-removed; smaller sizes of virtual machines or databases; scaling limits; SQL Server and SAP HANA
+removed; the speed of processors and disks; capacity that a module or a pipeline sets outside
+Terraform; SQL Server and SAP HANA
 policies in virtual machines; and individual rules disabled inside a web application firewall.
 
 ## Output and gate

@@ -308,3 +308,21 @@ An application that uses that identity to read secrets or data stops being able 
 though its code did not change.
 
 **Check:** Confirm which permissions that identity has and what uses it.
+
+### AO-AZURE-119
+
+**A resource has less capacity** · medium
+
+A smaller size, fewer instances or a lower limit saves money, but the service can become slow or
+reject requests at the busiest time. A low average hides those moments.
+
+**Check:** Compare it with the highest use of the last weeks, not with the average.
+
+### AO-AZURE-120
+
+**A resource restarts to change its size** · medium
+
+Azure restarts a virtual machine or a database server to give it another size, even a larger one.
+Its connections are cut while it restarts.
+
+**Check:** Choose a moment when a short interruption is acceptable.

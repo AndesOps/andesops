@@ -54,7 +54,9 @@ class ComparisonTableTests(unittest.TestCase):
                         return [(s.rule_id, s.attention, s.reason) for s in weakened(kind, {
                             "before": None if before is None else nest(path, before),
                             "after": nest(path, after),
-                            "after_unknown": nest(path, True) if unknown else {}})]
+                            "after_unknown": nest(path, True) if unknown else {}})
+                            # The kind of a disk also decides its speed.
+                            if s.rule_id != "AO-AZURE-119"]
                     expected = (rule.rule_id, rule.attention, rule.reason)
                     self.assertEqual(reasons(high, low), [expected])
                     self.assertEqual(reasons(high, high), [])
@@ -98,7 +100,8 @@ class DetailTests(unittest.TestCase):
         disk = [{"os_disk": [{"storage_account_type": name}]}
                 for name in ("StandardSSD_ZRS", "Premium_LRS")]
         self.assertEqual(found("linux_virtual_machine", *disk), [("115", "medium")])
-        self.assertEqual(found("linux_virtual_machine", *reversed(disk)), [])
+        # A slower disk, but with more copies.
+        self.assertEqual(found("linux_virtual_machine", *reversed(disk)), [("119", "medium")])
 
     def test_leaving_one_zone_is_not_a_loss_of_redundancy(self):
         self.assertEqual(found("public_ip", {"zones": ["1"]}, {"zones": []}), [])

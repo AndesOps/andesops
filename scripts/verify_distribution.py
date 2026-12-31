@@ -77,7 +77,7 @@ def verify_archives(wheel, source, version):
                    "tests/fixtures/moved.plan.json",
                    *(f"tests/fixtures/azurerm/{name}.plan.json"
                      for name in ("rename", "remove-nsg", "tag", "weaken", "secure",
-                                  "reduce", "restore"))}
+                                  "reduce", "restore", "smaller", "larger"))}
         for name in names:
             relative = name.removeprefix(prefix)
             require(not relative.endswith((".tfstate", ".tfplan", ".tfvars", ".plan.json"))

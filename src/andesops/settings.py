@@ -12,7 +12,7 @@ import re
 from collections.abc import Iterable, Iterator
 from typing import Any
 
-from andesops import azure, protection
+from andesops import azure, capacity, protection
 from andesops.evidence import (
     Resource,
     Setting,
@@ -443,7 +443,7 @@ def _identity(item: Resource) -> Iterator[Signal]:
 
 
 _CHECKS = (_management_ports, _settings, _firewall, _database_firewall, _address_space,
-           _broad_role, _identity, protection.signals)
+           _broad_role, _identity, protection.signals, capacity.signals)
 
 
 def weakened(kind: str, change: dict[str, Any]) -> tuple[Signal, ...]:

@@ -47,6 +47,8 @@ RECOMMENDATIONS = {
     "AO-AZURE-116": "Confirm who will notice a failure, or turn it on again after the work.",
     "AO-AZURE-117": "Confirm why the protection is reduced and what replaces it.",
     "AO-AZURE-118": "Confirm that it is no longer needed, or what replaces it.",
+    "AO-AZURE-119": "Compare it with the highest use of the last weeks, not with the average.",
+    "AO-AZURE-120": "Choose a moment when a short interruption is acceptable.",
 }
 
 
@@ -244,7 +246,10 @@ def assess(
         found = _dependents(seeds.get(change.index), changes)
         if found is not None and incomplete_graph:
             found = _Dependents(found.direct, found.total, True, 0) if found.total else None
-        signals = [_general(change, found), *change.weakened,
+        # A replacement says more than the restart that a new size needs.
+        weakened = [item for item in change.weakened if not (
+            item.rule_id == "AO-AZURE-120" and change.operation in DESTRUCTIVE)]
+        signals = [_general(change, found), *weakened,
                    *_azure(change, targets[change.index])]
         signals += list(_critical(
             change, seeds.get(change.index), signals, critical, changes, reach))

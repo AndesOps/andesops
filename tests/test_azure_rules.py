@@ -2,7 +2,7 @@ import json
 import unittest
 from pathlib import Path
 
-from andesops import azure, protection, settings
+from andesops import azure, capacity, protection, settings
 from andesops.analysis import analyze
 from andesops.plan import parse_plan
 from andesops.risk import RECOMMENDATIONS
@@ -68,6 +68,23 @@ class AzureRuleTests(unittest.TestCase):
             ("Oversight", azure.OVERSIGHT),
         ):
             self.assertIn(f"| {label} | {len(role)} |", text)
+        tables = (*settings.SETTINGS, *protection.SETTINGS, *protection.COMPARISONS,
+                  *capacity.COMPARISONS)
+        known = {kind for item in tables for kind in item.kinds} | azure.ADDRESS_RANGE_RULES
+        known |= {*azure.DEFAULT_ACTIONS, *azure.ALLOWED_ADDRESSES}
+        # These have a check of their own instead of a table.
+        known |= {f"azurerm_{name}" for name in (
+            "monitor_diagnostic_setting", "network_security_group", "network_security_rule",
+            "pim_active_role_assignment", "pim_eligible_role_assignment", "role_assignment",
+            "role_definition", "subnet", "redis_cache", "mssql_elasticpool")}
+        roles = {azure.DELETION_LOCK, azure.RESOURCE_GROUP}.union(
+            azure.PERSISTENT_DATA, azure.TRAFFIC_CONTROL, azure.TRAFFIC_SERVICES, azure.ACCESS,
+            azure.IDENTITIES, azure.PROTECTION, azure.OVERSIGHT)
+        either = len(known | roles | azure.TRAFFIC_SETTINGS)
+        self.assertIn(f"| Known role | {len(roles)} |", text)
+        self.assertIn(f"| Known settings | {len(known)} |", text)
+        self.assertIn(f"| Role or settings | {either} |", text)
+        self.assertIn(f"The other {1115 - either} types", text)
 
     def test_services_that_carry_traffic(self):
         address, subnet = "azurerm_public_ip.a", "azurerm_subnet.s"
