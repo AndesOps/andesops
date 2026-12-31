@@ -5,8 +5,9 @@ import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
+from unittest.mock import patch
 
-from andesops import markdown, text
+from andesops import markdown, reach, text
 from andesops.cli import main
 from andesops.policy import PolicyError, load_policy, parse_policy, plan_date
 
@@ -196,6 +197,61 @@ class CriticalTests(unittest.TestCase):
         found = self.levels({"t.shop": ("update", changed), "t.app": unchanged},
                             [("t.app", "t.shop")])
         self.assertEqual(found, {"t.shop": ("medium", ["medium"])})
+
+    def acts(self, changes, links):
+        raw = plan(changes, links)
+        _, report = self.scan(self.CRITICAL, "--include-addresses", plan=raw)
+        return {item["address"].removeprefix("azurerm_"): [
+            (s["attention"], s["reason"]) for s in item["signals"]
+            if s["rule_id"] == "AO-RISK-009"] for item in report["risk_assessment"]["changes"]}
+
+    def test_controls_that_act_on_a_critical_resource(self):
+        changed, same = ("update", {"x": 2, "tags": {}}), ("no-op", {"x": 1, "tags": {}})
+        rule, group = "azurerm_network_security_rule.r", "azurerm_network_security_group.g"
+        other, join = ("azurerm_network_security_rule.o",
+                       "azurerm_subnet_network_security_group_association.j")
+        subnet, free = "azurerm_subnet.shop", "azurerm_subnet.free"
+        links = [(rule, group), (other, group), (join, group), (join, subnet)]
+        base = {rule: same, other: same, group: same, join: same, subnet: same, free: same}
+        note = [("medium", "It acts on 1 resource that is marked as critical.")]
+        for address in (rule, group, join):
+            with self.subTest(address=address):
+                self.assertEqual(self.acts(base | {address: changed}, links),
+                                 {address.removeprefix("azurerm_"): note})
+        # A new rule can block traffic of what exists, but not of what is created with it.
+        self.assertEqual(self.acts(base | {rule: ("create", {"x": 1})}, links),
+                         {"network_security_rule.r": note})
+        found = self.acts(base | {rule: ("create", {"x": 1}), subnet: ("create", {"x": 1})}, links)
+        self.assertEqual(found["network_security_rule.r"], [])
+        # Without the association, or with another subnet, nothing critical is reached.
+        self.assertEqual(self.acts(base | {rule: changed}, links[:2]),
+                         {"network_security_rule.r": []})
+        self.assertEqual(self.acts(base | {rule: changed}, [*links[:3], (join, free)]),
+                         {"network_security_rule.r": []})
+
+    def test_a_control_does_not_act_on_other_controls(self):
+        changed, same = ("update", {"x": 2, "tags": {}}), ("no-op", {"x": 1, "tags": {}})
+        rule, sibling = "azurerm_mssql_firewall_rule.r", "azurerm_mssql_firewall_rule.shop"
+        server, database = "azurerm_mssql_server.s", "azurerm_mssql_database.shop"
+        links = [(rule, server), (sibling, server), (database, server)]
+        found = self.acts({rule: changed, sibling: same, server: same, database: same}, links)
+        self.assertEqual(found, {"mssql_firewall_rule.r": [
+            ("medium", "It acts on 1 resource that is marked as critical.")]})
+
+    def test_a_plan_too_large_to_follow_says_so(self):
+        changes = {"azurerm_route.r": ("update", {"x": 2, "tags": {}}),
+                   "azurerm_route_table.t": ("no-op", {"x": 1, "tags": {}}),
+                   "t.shop": ("no-op", {"x": 1, "tags": {}})}
+        with patch("andesops.reach.MAX_STEPS", 0):
+            found = self.acts(changes, [("azurerm_route.r", "azurerm_route_table.t")])
+        self.assertIn("too large to check", found["route.r"][0][1])
+
+    def test_control_types_exist_in_the_provider(self):
+        types = set((ROOT / "tests/fixtures/azurerm/types.txt").read_text().split())
+        used = {name for table in (reach.PARTS, reach.JOINS)
+                for kind, targets in table.items() for name in (kind, *targets)}
+        known = types | {f"azurerm_{name}" for name in types}
+        self.assertEqual(used - known, set())
 
     def test_a_policy_without_blocking_rules_is_advisory(self):
         changes = plan({"t.shop": ("delete", None)})

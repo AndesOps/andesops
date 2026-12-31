@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Say when a network control acts on a critical resource, such as a security rule on the subnet
+  that its group protects.
+
 ## 0.1.0a5 (alpha)
 - Add a Markdown summary (`--format markdown`).
 - Add twelve Azure rules that compare settings before and after, `AO-AZURE-101` to `112`:

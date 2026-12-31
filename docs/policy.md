@@ -31,8 +31,13 @@ A plan does not say which resources are important, so the team declares it with
 | --- | --- |
 | Update of a critical resource | medium |
 | Any other change of a critical resource that was medium | high |
-| Change of something that a critical resource depends on | unchanged, with the reason |
+| Change of something that a critical resource depends on, or that acts on it | unchanged, with the reason |
 | New resource, or only tags | unchanged |
+
+A network control acts on resources that do not depend on it: a security rule belongs to a
+group, and an association applies the group to a subnet. AndesOps follows security rules,
+routes, NAT, firewall rules and DNS forwarding to what they act on, and to what depends on
+it. DNS records, peerings and load balancer rules are not followed yet.
 
 A policy with only critical rules blocks nothing: add `fail_on` or a deny rule, or use
 `--fail-on`. A critical rule that matches no resource is reported, because its pattern may
