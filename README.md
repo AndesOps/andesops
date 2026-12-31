@@ -1,152 +1,157 @@
+<p align="center">
+  <img src="assets/banner.svg" alt="AndesOps: understand the impact before you deploy" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/AndesOps/andesops/actions/workflows/ci.yml"><img src="https://github.com/AndesOps/andesops/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="https://github.com/AndesOps/andesops/releases"><img src="https://img.shields.io/github/v/release/AndesOps/andesops?include_prereleases&label=version&color=f28c38" alt="Latest version"></a>
+  <img src="https://img.shields.io/badge/python-3.12%2B-134152" alt="Python 3.12 or later">
+  <img src="https://img.shields.io/badge/runtime%20dependencies-0-134152" alt="No runtime dependencies">
+</p>
+
+<p align="center">
+  <a href="#try-it">Try it</a> ·
+  <a href="#what-it-tells-you">What it tells you</a> ·
+  <a href="#use-it-in-a-pipeline">Pipelines</a> ·
+  <a href="docs/rules.md">Rules</a> ·
+  <a href="https://github.com/AndesOps/andesops-docs">Guides</a>
+</p>
+
 # AndesOps
 
-**Understand the impact before you deploy.**
+AndesOps reads a Terraform plan and tells you **what changes, what depends on it and what to
+check** before you approve it. It works offline, without cloud credentials.
 
-Infrastructure change intelligence for Terraform and cloud infrastructure.
+## Why
 
-AndesOps is in early development. The core is an offline, deterministic Terraform JSON plan classifier with optional
-dependency evidence and potential-impact analysis, not an outage predictor or a
-full security scanner.
+Renaming a virtual network looks like a one-word change, and Terraform summarizes it as
+`4 to add, 4 to destroy`. This is part of what AndesOps says about that plan:
 
-## Quickstart
+```text
+HIGH
+  - azurerm_virtual_network.lab: replace (delete first)
+    Will be replaced and 3 resources depend on it. [AO-RISK-001]
+    Cause: name cannot be changed in place.
+    Check: Review the resources that depend on it and plan for their interruption.
+```
 
-Requires Python 3.12 or later.
+Opening SSH to the internet is even easier to miss: Terraform only says `1 to change`.
+
+> [!NOTE]
+> **Alpha.** It was tested with Terraform 1.10.5, azurerm 5.16.0 and a small Azure network.
+> Options and reports can change between versions. No software license has been chosen yet.
+
+## Try it
+
+You need Python 3.12 or later. These commands use an example plan, so you do not need Terraform
+or a cloud account.
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -e .
+python3 -m venv .venv && source .venv/bin/activate
+pip install https://github.com/AndesOps/andesops/releases/download/v0.1.0-alpha.5/andesops-0.1.0a5-py3-none-any.whl
+curl -fsSLo plan.json https://raw.githubusercontent.com/AndesOps/andesops/v0.1.0-alpha.5/tests/fixtures/azurerm/rename.plan.json
+andesops scan --plan plan.json --format text --include-addresses
+```
+
+With your own configuration:
+
+```bash
 terraform plan -out=tfplan
-terraform show -json tfplan > tfplan.json
-andesops scan --plan tfplan.json
+terraform show -json tfplan > plan.json
+andesops scan --plan plan.json --format text --include-addresses
 ```
 
-For a reproducible example without cloud credentials:
+> [!WARNING]
+> Plans can contain secrets. Do not commit or publish `tfplan` or `plan.json`.
+
+The [getting started guide](https://github.com/AndesOps/andesops-docs/blob/main/docs/getting-started.md)
+explains each step. To check the download first, see [how to verify a release](docs/releases.md).
+
+## What it tells you
+
+| Question | Answer |
+| --- | --- |
+| **What deserves attention?** | Every change is high, medium or low, with the [rule](docs/rules.md) that decides it, the cause and what to check |
+| **What depends on it?** | References across modules, `count`, `for_each`, moved resources and the prior state in the plan |
+| **What does it mean in Azure?** | Lost data, open ports, public access, weaker encryption, shorter backups and deleted protections. See the [coverage](docs/azure-coverage.md) |
+| **Is it critical for us?** | A [policy file](docs/policy.md) says what must not fail, what is always blocked and which exceptions are accepted until a date |
+
+### The three levels
+
+| Level | Meaning | Examples |
+| --- | --- | --- |
+| 🔴&nbsp;**High** | Stop and check before approving | Replace something in use, delete a database, open SSH to the internet |
+| 🟠&nbsp;**Medium** | Review it | Update a firewall rule, keep backups for less time |
+| 🟢&nbsp;**Low** | Usually expected | A new resource, a change of tags |
+
+A level is a priority given by published rules. It is not a probability or a prediction.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Terraform plan] --> B[Changes]
+    A --> C[Dependencies]
+    B --> D[Rules]
+    C --> D
+    P[Team policy] --> D
+    D --> E[Review]
+    E --> F[Terminal]
+    E --> G[Pull request]
+    E --> H[Pipeline gate]
+```
+
+Everything comes from the plan file. AndesOps does not run Terraform, call Azure or send data
+anywhere, and the same plan and policy always give the same review.
+
+## Use it in a pipeline
+
+It is advisory by default. To stop a pipeline, choose a level, a policy or both:
 
 ```bash
-andesops scan --plan tests/fixtures/synthetic.plan.json
-andesops scan --plan tests/fixtures/synthetic.plan.json --fail-on-destructive
+andesops scan --plan plan.json --fail-on high
+andesops scan --plan plan.json --policy andesops.toml
 ```
-
-The optional gate is deliberately narrow: it blocks explicit delete and replacement
-operations, including either replacement order. Forget operations are reported
-separately, as they remove infrastructure ownership rather than deleting it.
 
 | Exit code | Meaning |
 | --- | --- |
-| 0 | Advisory analysis finished, or selected policy passed |
-| 2 | The selected policy blocked the plan |
-| 3 | Invalid plan or policy, unsupported operation or incomplete plan |
+| 0 | The review finished, or the selected policy passed |
+| 2 | The selected policy blocks the plan, or the command is not valid |
+| 3 | The plan or the policy is invalid, incomplete or not supported |
 
-Command-line syntax errors also use argparse's standard exit code 2.
+- **GitHub Actions:** [`andesops-action`](https://github.com/AndesOps/andesops-action) writes
+  the review as a comment in the pull request.
+- **Azure Pipelines:** [`andesops-azure-devops`](https://github.com/AndesOps/andesops-azure-devops)
+  does the same in Azure Repos. It was not tested in a real organization yet.
+- **Example:** [`andesops-labs`](https://github.com/AndesOps/andesops-labs/tree/main/azure)
+  plans, reviews and applies a real Azure network with manual approval.
 
-A pass is **not** a claim that a deployment is safe. Unsupported operations,
-unconfirmed completeness, planning errors and deferred changes fail closed.
-A plan without explicit resource changes is indeterminate; support for
-version-specific empty plans will be verified using real Terraform fixtures.
+## What it does not do
 
-Resource values are never emitted in reports. Resource addresses are excluded
-by default; `--include-addresses` explicitly opts in and may expose identifiers.
-Never publish raw Terraform plans or state, even if marked sensitive.
+It does not predict outages, and low attention does not mean that a change is safe. It sees
+only what is in the plan: not resources created by hand or by another configuration. When
+evidence is missing, attention goes up instead of down.
 
-## Dependency evidence (experimental)
+Attribute values never appear in a report. Resource names appear only with
+`--include-addresses`.
 
-```bash
-andesops scan --plan tests/fixtures/dependencies.plan.json --dependencies
-```
+## Documentation
 
-The opt-in flag adds a versioned `dependency_graph` object without changing the
-default report or gate semantics. An edge points from a dependent resource index
-to a dependency resource index; its evidence identifies a direct configuration
-reference or an explicit `depends_on` entry when present. It is **not** proof of
-runtime connectivity, failure propagation or a future outage.
+| Page | Content |
+| --- | --- |
+| [Rules](docs/rules.md) | Why each rule matters and what to do |
+| [Review attention](docs/risk-assessment.md) | How the level is decided, exact conditions and report fields |
+| [Policy](docs/policy.md) | Critical resources, blocking rules and exceptions |
+| [Azure coverage](docs/azure-coverage.md) | Which resource types are recognized |
+| [Dependencies](docs/dependency-graph.md) and [impact](docs/impact-analysis.md) | What is followed, limits and report fields |
+| [Releases](docs/releases.md) | Verify and install a version |
+| [Design decisions](docs/adr) | Why it is offline and based on rules |
 
-Resources using `count` or `for_each`, child modules, module inputs and module
-outputs are resolved per instance. A reference to a whole resource, or one using a
-dynamic key such as `count.index`, covers all of its instances and can therefore
-over-report. Moved, deposed and duplicate resources are not mapped. The prior state in the
-plan supplies the dependencies of removed resources and those that pass through `locals`,
-which Terraform does not export; new resources that use locals are counted in
-`unresolved_dependent_count`. Terraform also leaves references inside
-`dynamic` blocks out of the plan without any trace, so those cannot be counted. The graph is always partial when configuration
-is available, and otherwise reports not available.
+These pages describe the `main` branch. For a published version, open its tag. The
+[changelog](CHANGELOG.md) lists the differences.
 
-The synthetic fixture models a resource group, virtual network, subnet and network
-interface. It does not contact Azure or provision resources. A second fixture is a plan
-generated by Terraform 1.10.5 with local-only resources, and others come from a small real
-Azure network. Other providers remain to be validated.
+## Contribute
 
-See [dependency evidence contract](docs/dependency-graph.md).
-
-## Potential impact (experimental)
-
-```bash
-andesops scan --plan tests/fixtures/dependencies.plan.json --impact
-andesops scan --plan tests/fixtures/dependencies.plan.json --impact --include-addresses
-```
-
-The opt-in flag also enables dependency evidence, then traverses the observed
-graph from a changed managed resource toward its dependents. It reports direct
-and transitive reachability with one deterministic shortest evidence path per
-seed and affected resource. The result is always partial or unavailable, never a
-claim of complete runtime impact or a prediction of an incident.
-
-For the synthetic Azure fixture, a virtual network update reaches the subnet
-directly and the network interface transitively; a subnet replacement reaches
-the interface directly. The report deduplicates targets across paths and
-reports both seed-target pair counts and distinct affected resource counts.
-
-See the [impact report contract](docs/impact-analysis.md) for scope, evidence,
-budgets and interpretation. The existing destructive-change gate is unchanged.
-
-## Review attention (experimental)
-
-```bash
-andesops scan --plan tfplan.json --format text --include-addresses
-andesops scan --plan tfplan.json --fail-on high
-andesops scan --plan tfplan.json --policy andesops.toml
-```
-
-Orders changes by how much review they deserve, with a rule and a reason for each.
-For example, replacing a resource that others depend on, or deleting a database, is high;
-a tag-only update is low. Azure types that hold data, control traffic or grant access have
-their own rules. The text report also says why Terraform replaces a resource and what to
-check before approving. Attention is a rule-based priority, not a probability of failure.
-See the [rules](docs/risk-assessment.md).
-
-`--fail-on` turns that level into a pipeline gate. A [policy file](docs/policy.md) adds
-rules that always block and exceptions with a reason and an expiry date.
-
-## GitHub Action
-
-[`AndesOps/andesops-action`](https://github.com/AndesOps/andesops-action) runs this engine in a
-workflow and writes the review as a comment in the pull request.
-
-## Package distribution (alpha)
-
-Alpha versions are published as
-[GitHub prereleases](https://github.com/AndesOps/andesops/releases) with a Python wheel,
-a source archive and SHA-256 checksums. See the
-[release and installation instructions](docs/releases.md). There is no PyPI package yet.
-
-## Development
-
-```bash
-PYTHONPATH=src python -m unittest discover -s tests -v
-python -m pip install -e '.[dev]'
-ruff check src
-mypy src
-```
-
-## Roadmap
-
-- Foundation: plan classification, CLI, synthetic fixtures and CI.
-- Dependency intelligence: module and instance graph with bounded transitive impact.
-- Validate actual Terraform-generated plans and expand dependency coverage.
-- Azure risk rules: evidence-based checks with explicit coverage.
-- CI adapters and verified Terraform/OpenTofu compatibility.
-
-See [architecture decision 0001](docs/adr/0001-offline-core.md).
-No live cloud API calls or deployment operations are implemented.
-
-Licensing and public distribution are pending owner approval.
+The most useful contribution is to try it on a plan of your own and tell us what was wrong,
+missing or noisy. See [how to contribute](CONTRIBUTING.md) and
+[how to report a security problem](SECURITY.md).

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Explain why each rule matters and what to do, and rewrite the README and contribution guide.
 - Say when a network control acts on a critical resource, such as a security rule on the subnet
   that its group protects.
 

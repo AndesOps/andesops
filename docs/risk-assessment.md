@@ -3,7 +3,8 @@
 `andesops scan --plan plan.json --risk` adds a `risk_assessment` object that orders
 planned changes by how much review they deserve and gives the reason for each one.
 Attention is a rule-based priority. It is not a probability, a score or a prediction,
-and low attention does not mean that a change is safe.
+and low attention does not mean that a change is safe. For why each rule matters and what to do,
+see the [rules](rules.md).
 
 ## General rules
 
@@ -27,9 +28,10 @@ instead of lowering it: unmapped resources and exhausted budgets are undetermine
 The dependents of removed resources come from the prior state in the plan; if it does not
 record the resource, they are undetermined.
 
-Environments are considered only if the policy marks them as critical. Attribute values are compared in memory only, to detect
-tag-only updates and the settings listed below. They are never retained or reported: a report
-says that SSH opens to the internet, not from which addresses.
+Environments are considered only if the policy marks them as critical. Attribute values are
+compared in memory only, to detect tag-only updates and the settings listed below. They are
+never retained or reported: a report says that SSH opens to the internet, not from which
+addresses.
 
 ## Azure rules
 
