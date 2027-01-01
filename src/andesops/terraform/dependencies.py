@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from andesops.plan import Change
+    from andesops.terraform.plan import Change
 
 _NAME = r"[^\W\d][\w-]*"
 _KEY = r'\[(?:[0-9]+|"(?:[^"\\]|\\.)*")\]'

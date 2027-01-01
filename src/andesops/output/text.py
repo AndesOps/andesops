@@ -3,8 +3,8 @@
 from collections import Counter
 from typing import Any
 
-from andesops.explain import RULES
-from andesops.risk import LEVELS
+from andesops.review.risk import LEVELS
+from andesops.rules.explain import RULES
 
 LABELS = {
     "create": "create", "update": "update", "delete": "delete", "forget": "forget",

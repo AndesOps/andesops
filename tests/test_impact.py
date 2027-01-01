@@ -7,9 +7,9 @@ from unittest.mock import patch
 
 from andesops.analysis import analyze
 from andesops.cli import main
-from andesops.dependencies import Dependency, DependencyGraph
-from andesops.impact import build_impact
-from andesops.plan import Change, Plan, parse_plan
+from andesops.review.impact import build_impact
+from andesops.terraform.dependencies import Dependency, DependencyGraph
+from andesops.terraform.plan import Change, Plan, parse_plan
 
 FIXTURE = Path(__file__).parent / "fixtures" / "dependencies.plan.json"
 
@@ -146,20 +146,20 @@ class ImpactTests(unittest.TestCase):
         self.assertTrue(report(data)["plan_incomplete"])
 
     def test_graph_budget_is_independently_reported(self):
-        with patch("andesops.dependencies.MAX_GRAPH_EDGES", 1):
+        with patch("andesops.terraform.dependencies.MAX_GRAPH_EDGES", 1):
             result = report(fixture())
         self.assertTrue(result["graph_budget_exhausted"])
         self.assertFalse(result["budget_exhausted"])
 
     def test_depth_limit_preserves_known_path_and_marks_truncation(self):
-        with patch("andesops.impact.MAX_IMPACT_HOPS", 1):
+        with patch("andesops.review.impact.MAX_IMPACT_HOPS", 1):
             result = report(fixture())
         self.assertTrue(result["depth_limited"])
         self.assertTrue(seed(result, 2)["depth_limited"])
         self.assertEqual(targets(seed(result, 2)), [(3, 1)])
 
     def test_global_pair_budget_and_omitted_seeds(self):
-        with patch("andesops.impact.MAX_IMPACT_PAIRS", 1):
+        with patch("andesops.review.impact.MAX_IMPACT_PAIRS", 1):
             result = report(fixture())
         self.assertTrue(result["budget_exhausted"])
         self.assertEqual(result["affected_pair_count"], 1)
@@ -168,14 +168,14 @@ class ImpactTests(unittest.TestCase):
 
     def test_global_traversal_budget_including_visited_edges(self):
         plan = synthetic_graph(["update", "no-op"], [(1, 2), (2, 1)])
-        with patch("andesops.impact.MAX_TRAVERSAL_STEPS", 1):
+        with patch("andesops.review.impact.MAX_TRAVERSAL_STEPS", 1):
             result = build_impact(plan)
         self.assertEqual(result.traversal_steps, 1)
         self.assertTrue(result.budget_exhausted)
         self.assertEqual([t.resource_index for t in result.seeds[0].affected], [2])
 
     def test_seed_budget_is_explicit(self):
-        with patch("andesops.impact.MAX_IMPACT_SEEDS", 1):
+        with patch("andesops.review.impact.MAX_IMPACT_SEEDS", 1):
             result = report(fixture())
         self.assertEqual(result["seed_count"], 2)
         self.assertEqual(result["reported_seed_count"], 1)

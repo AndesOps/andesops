@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from andesops.cli import main
-from andesops.risk import RECOMMENDATIONS
+from andesops.review.risk import RECOMMENDATIONS
 
 ROOT = Path(__file__).parents[1]
 PAGES = [*ROOT.glob("*.md"), *(ROOT / "docs").rglob("*.md")]
@@ -23,7 +23,10 @@ def anchors(text):
 class DocumentationTests(unittest.TestCase):
     def test_every_rule_is_explained(self):
         used = set()
-        for path in (ROOT / "src" / "andesops").glob("*.py"):
+        for path in (ROOT / "src" / "andesops").rglob("*.py"):
+            # The copy of the guide names every rule, even one without code.
+            if path.name == "guide.py":
+                continue
             used |= set(re.findall(r"AO-(?:RISK|AZURE|ENTRA)-\d{3}", path.read_text(encoding="utf-8")))
         exact = (ROOT / "docs" / "risk-assessment.md").read_text(encoding="utf-8")
         self.assertEqual(sorted(used), sorted(re.findall(r"^### (AO-\S+)$", RULES, re.M)))

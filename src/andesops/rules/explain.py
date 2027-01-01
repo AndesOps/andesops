@@ -3,7 +3,7 @@
 import re
 from dataclasses import dataclass
 
-from andesops.rules_text import TEXT
+from andesops.rules.guide import TEXT
 
 GUIDE = "https://github.com/AndesOps/andesops/blob/main/docs/rules.md"
 

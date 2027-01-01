@@ -7,8 +7,8 @@ come from the Microsoft reference, and the attributes from azuread 3.10.0.
 from collections.abc import Iterator
 from typing import Any
 
-from andesops import exposure
-from andesops.evidence import (
+from andesops.rules.addresses import covers
+from andesops.rules.evidence import (
     Comparison,
     Resource,
     Setting,
@@ -402,7 +402,7 @@ def _trusted(item: Resource) -> Iterator[Signal]:
             return
         before = strings(item.before, "ip.ip_ranges") if True in values(
             item.before, "ip.trusted") else []
-        if exposure.covers(before, strings(item.after, "ip.ip_ranges")) is not True:
+        if covers(before, strings(item.after, "ip.ip_ranges")) is not True:
             yield Signal("medium", "AO-ENTRA-003", "Trusts more networks than before.")
     elif item.kind == "azuread_authentication_strength_policy" and not item.new:
         path = "allowed_combinations"

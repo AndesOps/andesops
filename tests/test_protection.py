@@ -1,11 +1,11 @@
 import unittest
 from pathlib import Path
 
-from andesops import protection
 from andesops.analysis import analyze
-from andesops.plan import load_plan
-from andesops.protection import COMPARISONS
-from andesops.settings import weakened
+from andesops.rules.azure import protection
+from andesops.rules.azure.protection import COMPARISONS
+from andesops.rules.checks import weakened
+from andesops.terraform.plan import load_plan
 
 FIXTURES = Path(__file__).parent / "fixtures" / "azurerm"
 LEVELS = {

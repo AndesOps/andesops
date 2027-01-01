@@ -4,10 +4,10 @@ import unittest
 from pathlib import Path
 
 from andesops.cli import main
-from andesops.explain import RULES
-from andesops.risk import RECOMMENDATIONS
-from andesops.rules_text import TEXT
-from andesops.text import summary
+from andesops.output.text import summary
+from andesops.review.risk import RECOMMENDATIONS
+from andesops.rules.explain import RULES
+from andesops.rules.guide import TEXT
 
 ROOT = Path(__file__).parents[1]
 

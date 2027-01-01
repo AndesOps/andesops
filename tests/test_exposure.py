@@ -2,11 +2,11 @@ import json
 import unittest
 from pathlib import Path
 
-from andesops import azure
 from andesops.analysis import analyze
-from andesops.exposure import COLLECTIONS, PORTS
-from andesops.plan import load_plan, parse_plan
-from andesops.settings import weakened
+from andesops.rules.azure import resource_types
+from andesops.rules.azure.exposure import COLLECTIONS, PORTS
+from andesops.rules.checks import weakened
+from andesops.terraform.plan import load_plan, parse_plan
 
 FIXTURES = Path(__file__).parent / "fixtures" / "azurerm"
 GROUP = "azurerm_firewall_policy_rule_collection_group"
@@ -160,7 +160,7 @@ class KeyTests(unittest.TestCase):
                 for address, action in changes]}
             report = analyze(parse_plan(raw, include_dependencies=True), include_risk=True)
             return {s["rule_id"] for s in report["risk_assessment"]["changes"][0]["signals"]}
-        for kind in azure.ENCRYPTION_KEYS:
+        for kind in resource_types.ENCRYPTION_KEYS:
             with self.subTest(kind=kind):
                 self.assertIn("AO-AZURE-113", scan((f"{kind}.a", "delete")))
                 self.assertNotIn("AO-AZURE-113", scan((f"{kind}.a", "create")))

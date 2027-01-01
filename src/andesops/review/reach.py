@@ -6,8 +6,8 @@ subnet. The subnet depends on neither, although changing the rule affects it.
 
 from collections import defaultdict
 
-from andesops.dependencies import resource_type
-from andesops.plan import Plan
+from andesops.terraform.dependencies import resource_type
+from andesops.terraform.plan import Plan
 
 MAX_STEPS = 200_000
 

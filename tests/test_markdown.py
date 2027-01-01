@@ -1,8 +1,8 @@
 import unittest
 
 from andesops.analysis import analyze
-from andesops.markdown import code, render
-from andesops.plan import parse_plan
+from andesops.output.markdown import code, render
+from andesops.terraform.plan import parse_plan
 
 
 def report(count, action="delete"):

@@ -7,11 +7,11 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from unittest.mock import patch
 
-from andesops import azure
 from andesops.cli import main
 from andesops.init import DATA_TYPES, init, patterns
-from andesops.plan import parse_plan
 from andesops.policy import critical_resources, load_policy
+from andesops.rules.azure import resource_types
+from andesops.terraform.plan import parse_plan
 
 
 class InitTests(unittest.TestCase):
@@ -89,7 +89,8 @@ class InitTests(unittest.TestCase):
 
     def test_data_types_exist(self):
         for name in DATA_TYPES:
-            self.assertTrue([kind for kind in azure.PERSISTENT_DATA if fnmatchcase(kind, name)],
+            self.assertTrue([kind for kind in resource_types.PERSISTENT_DATA
+                             if fnmatchcase(kind, name)],
                             name)
 
     def test_command(self):

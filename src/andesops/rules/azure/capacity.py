@@ -7,7 +7,7 @@ What cannot be compared, such as two purchase models of a database, is reported 
 import re
 from collections.abc import Callable, Iterator
 
-from andesops.evidence import (
+from andesops.rules.evidence import (
     Comparison,
     Loses,
     Resource,

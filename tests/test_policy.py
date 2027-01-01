@@ -7,9 +7,10 @@ from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
-from andesops import markdown, reach, text
 from andesops.cli import main
+from andesops.output import markdown, text
 from andesops.policy import PolicyError, load_policy, parse_policy, plan_date
+from andesops.review import reach
 
 ROOT = Path(__file__).parents[1]
 RENAME = ROOT / "tests" / "fixtures" / "azurerm" / "rename.plan.json"
@@ -391,7 +392,7 @@ class CriticalTests(unittest.TestCase):
         changes = {"azurerm_route.r": ("update", {"x": 2, "tags": {}}),
                    "azurerm_route_table.t": ("no-op", {"x": 1, "tags": {}}),
                    "t.shop": ("no-op", {"x": 1, "tags": {}})}
-        with patch("andesops.reach.MAX_STEPS", 0):
+        with patch("andesops.review.reach.MAX_STEPS", 0):
             found = self.acts(changes, [("azurerm_route.r", "azurerm_route_table.t")])
         self.assertIn("too large to check", found["route.r"][0][1])
 

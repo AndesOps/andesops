@@ -5,10 +5,10 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from andesops import azapi
-from andesops.dependencies import DependencyGraph, build_graph, resource_type
-from andesops.evidence import Signal
-from andesops.settings import weakened
+from andesops.rules.azure import azapi
+from andesops.rules.checks import weakened
+from andesops.rules.evidence import Signal
+from andesops.terraform.dependencies import DependencyGraph, build_graph, resource_type
 
 TAG_ATTRIBUTES = frozenset({"tags", "tags_all"})
 # Text for people; Azure does not use it.

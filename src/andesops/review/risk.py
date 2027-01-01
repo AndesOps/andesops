@@ -4,12 +4,13 @@ from collections import Counter, defaultdict
 from collections.abc import Callable, Iterator, Set
 from dataclasses import dataclass
 
-from andesops import azapi, azure, entra
-from andesops.dependencies import resource_type
-from andesops.evidence import Signal
-from andesops.impact import ImpactReport, SeedImpact
-from andesops.plan import Change, Plan
-from andesops.reach import Reach
+from andesops.review.impact import ImpactReport, SeedImpact
+from andesops.review.reach import Reach
+from andesops.rules import entra
+from andesops.rules.azure import azapi, resource_types
+from andesops.rules.evidence import Signal
+from andesops.terraform.dependencies import resource_type
+from andesops.terraform.plan import Change, Plan
 
 LEVELS = ("high", "medium", "low")
 DESTRUCTIVE = frozenset({"delete", "replace-delete-first", "replace-create-first"})
@@ -165,42 +166,42 @@ def _azure(change: Change, targets: list[Change]) -> Iterator[Signal]:
             yield from entra.of_type(kind, change.operation, target_deleted=target_deleted,
                                      target_new=target_new)
         return
-    if kind in azure.PERSISTENT_DATA and destructive:
+    if kind in resource_types.PERSISTENT_DATA and destructive:
         yield Signal("high", "AO-AZURE-001", f"Can hold persistent data and will be {action}.")
-    if kind in azure.TRAFFIC_CONTROL:
+    if kind in resource_types.TRAFFIC_CONTROL:
         if change.operation == "delete" and not target_deleted:
             yield Signal("high", "AO-AZURE-002",
                          "Controls network traffic or name resolution and will be deleted.")
         elif change.operation == "create" and not target_new:
             yield Signal("medium", "AO-AZURE-003",
                          "Adds a network or name resolution rule to something that may be in use.")
-    if kind in azure.TRAFFIC_SERVICES and destructive and not target_deleted:
+    if kind in resource_types.TRAFFIC_SERVICES and destructive and not target_deleted:
         yield Signal("high", "AO-AZURE-002",
                      "Carries or resolves network traffic and will be "
                      + ("deleted." if action == "deleted" else
                         "replaced, so its address or records can change."))
-    if kind in azure.TRAFFIC_SETTINGS and change.operation == "update":
+    if kind in resource_types.TRAFFIC_SETTINGS and change.operation == "update":
         yield Signal("medium", "AO-AZURE-003",
                      "Holds network or name resolution rules and will be updated.")
-    if kind in azure.ACCESS:
+    if kind in resource_types.ACCESS:
         if destructive and not target_deleted:
             yield Signal("medium", "AO-AZURE-004", f"Grants access and will be {action}.")
         elif change.operation == "update" or (change.operation == "create" and not target_new):
             yield Signal("medium", "AO-AZURE-005", "Grants or changes access.")
-    if kind in azure.IDENTITIES and destructive:
+    if kind in resource_types.IDENTITIES and destructive:
         yield Signal("medium", "AO-AZURE-004",
                      f"Other resources can use it to get access, and it will be {action}.")
     if change.operation == "delete" and not target_deleted:
-        if kind in azure.PROTECTION:
+        if kind in resource_types.PROTECTION:
             yield Signal("high", "AO-AZURE-118",
                          "Backs up, replicates or protects another resource and will be deleted.")
-        elif kind in azure.OVERSIGHT:
+        elif kind in resource_types.OVERSIGHT:
             yield Signal("medium", "AO-AZURE-118",
                          "Monitors, audits or governs other resources and will be deleted.")
-        elif kind in azure.ENCRYPTION_KEYS:
+        elif kind in resource_types.ENCRYPTION_KEYS:
             yield Signal("medium", "AO-AZURE-113",
                          "Sets the encryption key of another resource and will be deleted.")
-    if kind == azure.DELETION_LOCK and destructive and not target_deleted:
+    if kind == resource_types.DELETION_LOCK and destructive and not target_deleted:
         yield Signal("high", "AO-AZURE-006", f"Protects against deletion and will be {action}.")
 
 
@@ -257,7 +258,7 @@ def assess(
     for edge in graph.edges if graph is not None and not incomplete_graph else ():
         target = changes[edge.dependency_index]
         kind = _kind(target)
-        if target.mode != "managed" or kind == azure.RESOURCE_GROUP:
+        if target.mode != "managed" or kind == resource_types.RESOURCE_GROUP:
             continue
         # A private endpoint acts on the service that it connects, not on its subnet.
         if (kind == "azurerm_subnet" and _kind(changes[edge.dependent_index])
