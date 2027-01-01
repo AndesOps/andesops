@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
-- Prepare the publication to PyPI, with a manual approval and without stored passwords.
+## 0.1.0a9 (alpha)
+- Publish to PyPI, so that `pip install andesops` works. Each version needs a manual approval, and
+  no password is stored.
+- Give each part of the code its own folder. Commands and reports are the same; the internal
+  import paths are not, such as `andesops.output.markdown` instead of `andesops.markdown`.
 
 ## 0.1.0a8 (alpha)
 - Write the first policy from three questions with `andesops init`.
