@@ -19,6 +19,7 @@ microsoft.compute/availabilitysets availability set
 microsoft.compute/diskencryptionsets disk encryption set
 microsoft.compute/disks disk
 microsoft.compute/galleries image gallery
+microsoft.compute/galleries/images image definition
 microsoft.compute/images image
 microsoft.compute/snapshots snapshot
 microsoft.compute/virtualmachines virtual machine
@@ -149,5 +150,5 @@ def needs(user: str, used: str) -> bool:
 
 
 def label(kind: str) -> str:
-    """A name for people, or the type itself."""
-    return LABELS.get(kind) or LABELS.get(main_kind(kind)) or f"{kind} resource"
+    """A name for people, or the type itself: a part must not look like what contains it."""
+    return LABELS.get(kind) or f"{kind} resource"

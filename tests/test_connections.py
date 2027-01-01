@@ -280,6 +280,15 @@ class ConnectionTests(Scanner):
                            "--include-addresses", azure=[row(SITES), row(other, SITES)])[1]
         self.assertIn("`shop/[x](y)@someone`", output)
 
+    def test_a_part_has_its_own_name(self):
+        """What is inside must not look like the resource that contains it."""
+        for kind, part, name in (("galleries", "images", "1 image definition"),
+                                 ("galleries", "others", "1 microsoft.compute/galleries/others")):
+            gallery = arm("shop", f"Microsoft.Compute/{kind}", "gal")
+            output = self.scan([change("azurerm_shared_image_gallery.x", gallery)],
+                               azure=[row(gallery), row(f"{gallery}/{part}/one")])[1]
+            self.assertIn(f"does not show: {name}", output)
+
     def test_an_unknown_type(self):
         thing, other = (arm("x", kind, "one") for kind in ("New.Service/things", "New.Service/a"))
         report = self.scan([change("azurerm_thing.x", thing)], azure=[row(thing), row(other, thing)])
