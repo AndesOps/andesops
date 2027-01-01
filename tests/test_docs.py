@@ -63,8 +63,11 @@ class DocumentationTests(unittest.TestCase):
     def test_the_version_is_the_current_one(self):
         version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
         tag = "v" + version.replace("a", "-alpha.")
-        for page in (README, (ROOT / "docs" / "releases.md").read_text(encoding="utf-8")):
-            self.assertEqual(set(re.findall(r"andesops-(\d\S+?)-py3", page)), {version})
+        releases = (ROOT / "docs" / "releases.md").read_text(encoding="utf-8")
+        self.assertIn("\npip install andesops\n", README)
+        self.assertEqual(set(re.findall(r"andesops-(\d\S+?)-py3", releases)), {version})
+        self.assertEqual(set(re.findall(r"andesops==([\w.]+)", releases)), {version})
+        for page in (README, releases):
             self.assertEqual(set(re.findall(r"v\d+\.\d+\.\d+-alpha\.\d+", page)), {tag})
 
     def test_links_of_the_package_page_work_outside_github(self):
