@@ -51,7 +51,7 @@ or a cloud account.
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install andesops
-curl -fsSLo plan.json https://raw.githubusercontent.com/AndesOps/andesops/v0.1.0-alpha.10/tests/fixtures/azurerm/rename.plan.json
+curl -fsSLo plan.json https://raw.githubusercontent.com/AndesOps/andesops/v0.1.0-alpha.11/tests/fixtures/azurerm/rename.plan.json
 andesops scan --plan plan.json --format text --include-addresses
 ```
 
