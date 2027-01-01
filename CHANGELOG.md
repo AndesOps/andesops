@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Publish AndesOps under the Apache License 2.0.
+
 ## 0.1.0a7 (alpha)
 - Start a long review with the three main reasons, critical resources first.
 - Explain a rule in the terminal with `andesops explain AO-AZURE-101`, or list them all.

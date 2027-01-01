@@ -48,6 +48,7 @@ def check_metadata(raw, version):
     require(parsed["Requires-Python"] == ">=3.12", "Unexpected Python compatibility")
     require(all("extra ==" in dep for dep in parsed.get_all("Requires-Dist", [])),
             "Unexpected runtime dependency")
+    require(parsed["License-Expression"] == "Apache-2.0", "Unexpected license")
 
 
 def verify_archives(wheel, source, version):
@@ -59,6 +60,9 @@ def verify_archives(wheel, source, version):
         require(all(name in modules or name.startswith(info + "/") for name in names),
                 "Unexpected wheel content")
         check_metadata(archive.read(info + "/METADATA"), version)
+        for name in ("LICENSE", "NOTICE"):
+            require(archive.read(f"{info}/licenses/{name}") == (ROOT / name).read_bytes(),
+                    "License text missing or different")
         require("andesops = andesops.cli:main" in
                 archive.read(info + "/entry_points.txt").decode(), "CLI entry point missing")
     with tarfile.open(source, "r:gz") as archive:
@@ -69,7 +73,7 @@ def verify_archives(wheel, source, version):
         require(all(member.isfile() or member.isdir() for member in archive.getmembers()),
                 "Unexpected archive member type")
         require(all(prefix + name in names for name in (
-            "pyproject.toml", "README.md", "src/andesops/cli.py",
+            "pyproject.toml", "README.md", "LICENSE", "NOTICE", "src/andesops/cli.py",
             "tests/fixtures/synthetic.plan.json", "tests/fixtures/dependencies.plan.json",
         )), "Source archive missing required files")
         allowed = {"tests/fixtures/synthetic.plan.json", "tests/fixtures/dependencies.plan.json",
