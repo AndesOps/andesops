@@ -39,7 +39,7 @@ Opening SSH to the internet is even easier to miss: Terraform only says `1 to ch
 
 > [!NOTE]
 > **Alpha.** It was tested with Terraform 1.10.5, azurerm 5.16.0 and a small Azure network.
-> Options and reports can change between versions. No software license has been chosen yet.
+> Options and reports can change between versions.
 
 ## Try it
 
@@ -176,3 +176,9 @@ These pages describe the `main` branch. For a published version, open its tag. T
 The most useful contribution is to try it on a plan of your own and tell us what was wrong,
 missing or noisy. See [how to contribute](CONTRIBUTING.md) and
 [how to report a security problem](SECURITY.md).
+
+## License
+
+[Apache License 2.0](LICENSE). You can use, change and share it, also in a company. If you
+share it, include the license, keep the notices and say which files you changed. It comes without
+warranty.

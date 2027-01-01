@@ -13,8 +13,10 @@ ruff check src
 mypy src
 ```
 
-The package has no runtime dependencies. Discuss a new one, or a licensing change, in an issue
-first.
+The package has no runtime dependencies. Discuss a new one in an issue first.
+
+Your contribution is published under the [Apache License 2.0](LICENSE) of the project, and you keep
+your rights over it. Send only what you are allowed to share.
 
 ## How it works
 
