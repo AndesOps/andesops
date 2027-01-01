@@ -365,8 +365,8 @@ only with an [inventory of Azure](azure-inventory.md).
 **It contains something that the plan does not show** · high
 
 A resource group, a server or another container is deleted or replaced, and Azure shows resources
-inside it that this plan does not mention. They disappear too, with their data. It appears only with an
-[inventory of Azure](azure-inventory.md).
+inside it that this plan does not mention. They disappear too, with their data. It appears only
+with an [inventory of Azure](azure-inventory.md).
 
 **Check:** Confirm that nobody needs what is inside, or move it out first.
 

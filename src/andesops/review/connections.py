@@ -179,7 +179,7 @@ class _Cloud:
 
     def hidden_peers(self, target: str) -> Iterator[str]:
         """Peered networks that the account cannot read."""
-        for name, owner in self.places.within(target):
+        for _, owner in self.places.within(target):
             if self.resources[owner].kind == NETWORK:
                 for link in self.resources[owner].links:
                     if _kind(link) == NETWORK and link not in self.index:
@@ -207,7 +207,8 @@ class _Cloud:
 
 def _deleted(plan: Plan) -> tuple[set[str], dict[str, set[int]]]:
     """Identifiers that disappear with the plan, and the changes of each one that it manages."""
-    deleted, managed = set(), defaultdict(set)
+    deleted: set[str] = set()
+    managed: dict[str, set[int]] = defaultdict(set)
     for change in plan.changes:
         # The two types of azapi act on a resource that Terraform does not manage here.
         kind = kind_of(change)
