@@ -38,12 +38,34 @@ from a name prefix.
   taken from the planned changes and not checked against the configuration.
 - Terraform exports references to `local.x` but not its definition. For resources that
   already exist, the prior state covers them, as described below. New resources that use
-  locals are counted in `unresolved_dependent_count`. References inside `dynamic` blocks, and lifecycle rules such as
-  `replace_triggered_by`, are absent from the JSON plan and cannot be detected or counted.
+  locals are counted in `unresolved_dependent_count`. References inside `dynamic` blocks, and
+  lifecycle rules such as `replace_triggered_by`, are absent from the JSON plan and cannot be
+  detected or counted. [The graph of Terraform](#the-graph-of-terraform) has all of them.
 - Resource attribute values, provisioners, provider configuration and live discovery
   are not evaluated.
 - Missing configuration is not an empty dependency graph; it is unavailable.
 - An expression's literal constant values are never traversed for evidence.
+
+## The graph of Terraform
+
+Terraform knows more than its JSON plan says. Save its graph in the same folder, and add it:
+
+```bash
+terraform graph > graph.dot
+andesops scan --plan plan.json --graph graph.dot --format text --include-addresses
+```
+
+The commands are the same in Linux, macOS and Windows, and with `tofu graph`. It needs no account, and
+it finds the dependencies that go through locals, `dynamic` blocks, `replace_triggered_by` and
+provider settings, also for new resources.
+
+- It is more evidence for the same engine. What the configuration already explains keeps its more
+  precise answer, because the graph has no instances: `azurerm_subnet.main["a"]` and `azurerm_subnet.main["b"]` are one.
+- A pair that only the graph has links all the instances, which can over-report.
+- Save it from the same configuration as the plan, without `-plan`. If a managed resource of the
+  plan is not in the graph, AndesOps ends with code 3. It cannot notice other differences.
+- A resource that the configuration no longer has is not in the graph. The prior state covers it.
+- The graph has the names of your resources, and no values.
 
 ## Prior state
 
@@ -78,13 +100,14 @@ The existing scan report remains schema version 0.1. The optional
 | `unresolved_dependent_count` | Resources with an unresolved reference and no recorded state |
 | `invalid_reference_groups` | Malformed reference groups encountered |
 | `budget_exhausted` | Reference or edge processing limit was reached |
+| `terraform_graph_used` | Whether `--graph` added its evidence |
 | `limitations` | Non-runtime scope and coverage caveats |
 
 Each edge has `dependent_index`, `dependency_index`, and an `evidence` array.
 Possible evidence kinds are `configuration_reference` (same module),
 `module_reference` (reached through a module input, output or expansion),
 `data_source_reference` (reached through a data source already read),
-`explicit_depends_on` and `prior_state`. A pair may have several.
+`explicit_depends_on`, `prior_state` and `terraform_graph` (only with `--graph`). A pair may have several.
 The indices match existing resource indices in the scan;
 they are stable within one plan, not identifiers across different plans.
 
@@ -127,4 +150,5 @@ are not yet validated with a cloud provider.
 
 [`check_versions.py`](../scripts/check_versions.py) applies the configuration of
 `terraform-modules` with OpenTofu 1.12 and 1.13, and with Terraform 1.5.7, 1.8.5, 1.14.9 and
-1.17.3, and requires the same review that the plan of Terraform 1.10.5 gives. It does not use a cloud provider.
+1.17.3, and requires the same review that the plan of Terraform 1.10.5 gives. It does the same with the
+graph of `tests/fixtures/terraform-graph`, because each version writes it in its own way. It does not use a cloud provider.

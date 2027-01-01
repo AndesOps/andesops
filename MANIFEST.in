@@ -9,3 +9,5 @@ include tests/fixtures/terraform-modules/change.plan.json
 include tests/fixtures/azurerm/*.plan.json
 include tests/fixtures/azurerm/types.txt
 include tests/fixtures/azuread-types.txt
+include tests/fixtures/inventory/*.json
+recursive-include tests/fixtures/terraform-graph *.tf *.dot *.plan.json

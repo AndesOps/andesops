@@ -1,0 +1,22 @@
+digraph G {
+  rankdir = "RL";
+  node [shape = rect, fontname = "sans-serif"];
+  "terraform_data.after" [label="terraform_data.after"];
+  "terraform_data.by_local" [label="terraform_data.by_local"];
+  "terraform_data.by_several" [label="terraform_data.by_several"];
+  "terraform_data.by_trigger" [label="terraform_data.by_trigger"];
+  "terraform_data.database" [label="terraform_data.database"];
+  "terraform_data.direct" [label="terraform_data.direct"];
+  "terraform_data.network" [label="terraform_data.network"];
+  subgraph "cluster_module.app" {
+    label = "module.app"
+    fontname = "sans-serif"
+    "module.app.terraform_data.api" [label="terraform_data.api"];
+  }
+  "terraform_data.after" -> "terraform_data.by_local";
+  "terraform_data.by_local" -> "terraform_data.database";
+  "terraform_data.by_several" -> "terraform_data.network";
+  "terraform_data.by_trigger" -> "terraform_data.database";
+  "terraform_data.direct" -> "terraform_data.network";
+  "module.app.terraform_data.api" -> "terraform_data.database";
+}

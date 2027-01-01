@@ -9,6 +9,7 @@ from andesops.rules.azure import azapi
 from andesops.rules.checks import weakened
 from andesops.rules.evidence import Signal
 from andesops.terraform.dependencies import DependencyGraph, build_graph, resource_type
+from andesops.terraform.graph_file import TerraformGraph
 
 TAG_ATTRIBUTES = frozenset({"tags", "tags_all"})
 # Text for people; Azure does not use it.
@@ -149,7 +150,7 @@ def _valid_address(value: object) -> bool:
 
 def parse_plan(
     raw: object, *, include_dependencies: bool = False, opentofu: bool = False,
-    include_cloud_ids: bool = False,
+    include_cloud_ids: bool = False, graph_file: TerraformGraph | None = None,
 ) -> Plan:
     if not isinstance(raw, dict):
         raise PlanError("Expected a JSON plan object.")
@@ -221,7 +222,7 @@ def parse_plan(
     if raw.get("deferred_changes"):
         unsupported = True
     normalized = tuple(changes)
-    graph = build_graph(raw, normalized) if include_dependencies else None
+    graph = build_graph(raw, normalized, graph_file) if include_dependencies else None
     timestamp = raw.get("timestamp")
     return Plan(normalized, complete, errored, unsupported, graph,
                 timestamp if isinstance(timestamp, str) and len(timestamp) <= 40 else None,
@@ -230,7 +231,7 @@ def parse_plan(
 
 def load_plan(
     path: Path, *, include_dependencies: bool = False, opentofu: bool = False,
-    include_cloud_ids: bool = False,
+    include_cloud_ids: bool = False, graph_file: TerraformGraph | None = None,
 ) -> Plan:
     try:
         with path.open("rb") as source:
@@ -243,7 +244,7 @@ def load_plan(
             parse_constant=_reject_constant,
         )
         return parse_plan(data, include_dependencies=include_dependencies, opentofu=opentofu,
-                          include_cloud_ids=include_cloud_ids)
+                          include_cloud_ids=include_cloud_ids, graph_file=graph_file)
     except (OSError, UnicodeError, ValueError, RecursionError):
         # Never print original exceptions: they can expose paths or plan content.
         raise PlanError("Unable to read or parse the plan.") from None

@@ -120,12 +120,15 @@ def analyze(
             "unresolved_dependent_count": graph.unresolved_dependent_count,
             "invalid_reference_groups": graph.invalid_reference_groups,
             "budget_exhausted": graph.budget_exhausted,
+            "terraform_graph_used": graph.graph_used,
             "limitations": [
                 "Plan evidence only; no runtime dependency or outage assertion.",
                 "Deposed and ambiguous resources are excluded.",
                 "Undeclared resources are included only if the prior state records them.",
-                "References through locals are covered only for resources in the prior state.",
-                "Dynamic blocks, lifecycle rules and provisioners are not covered.",
+                *(["The graph of Terraform has no instances: each one may need fewer resources."]
+                  if graph.graph_used else
+                  ["References through locals are covered only for resources in the prior state.",
+                   "Dynamic blocks, lifecycle rules and provisioners are not covered."]),
                 "References to a whole resource or dynamic key cover all of its instances.",
                 "Unmatched entries may include redundant attribute traversals.",
                 "Missing edges do not prove independence or a safe deployment.",

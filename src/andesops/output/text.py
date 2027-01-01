@@ -115,10 +115,12 @@ def notes(report: dict[str, Any]) -> list[str]:
     elif report["plan_completeness"] == "assumed":
         result.append("Note: OpenTofu does not record whether -target or -exclude left "
                       "something out of the plan.")
-    if unresolved := report["dependency_graph"]["unresolved_dependent_count"]:
+    graph = report["dependency_graph"]
+    if unresolved := graph["unresolved_dependent_count"]:
         result.append(
             f"Note: {count_of(unresolved, 'new resource')} may have dependencies that could not be "
-            "followed, because they go through locals.")
+            "followed, because they go through locals."
+            + ("" if graph["terraform_graph_used"] else " Use --graph to follow them."))
     if inventory := report.get("azure_inventory"):
         if missing := len(inventory["missing_resources"]):
             what = (f"{count_of(missing, 'resource')} that the plan deletes or replaces "
