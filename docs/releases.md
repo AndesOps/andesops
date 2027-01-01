@@ -24,8 +24,13 @@ After review and merge, the owner may create the matching Git tag on the
 approved main commit and push it. The workflow verifies tag/version agreement,
 membership in main's history, both package smoke jobs and checksums
 before creating a public GitHub prerelease. The release job has
-write access only to repository contents and uses the built-in token; it does
-not publish to PyPI or any public registry. Do not move or reuse published tags.
+write access only to repository contents and uses the built-in token.
+Do not move or reuse published tags.
+
+A last job publishes the same files to PyPI. It waits for the approval of the owner in the
+`pypi` environment, because a version published there cannot be replaced. PyPI recognizes the
+workflow by its identity (trusted publishing), so no password or token is stored.
+
 A stable release requires a separate decision and workflow change.
 
 ## Installing a validated wheel

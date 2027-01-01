@@ -99,3 +99,28 @@ jobs:
           gh release create "$TAG" dist/*.whl dist/*.tar.gz dist/SHA256SUMS \
             --repo "$REPO" --verify-tag --prerelease --latest=false \
             --title "AndesOps $TAG" --generate-notes
+
+  pypi:
+    name: Publish to PyPI (manual approval)
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.repository == 'AndesOps/andesops'
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The owner approves each publication: a published version cannot be replaced.
+    environment:
+      name: pypi
+      url: https://pypi.org/project/andesops/
+    permissions:
+      # PyPI recognizes this workflow by its identity; there is no password or token.
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: andesops-distributions
+          path: dist/
+      - name: Verify artifact checksums
+        working-directory: dist
+        run: |
+          sha256sum --strict --check SHA256SUMS
+          rm SHA256SUMS
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

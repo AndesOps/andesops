@@ -67,6 +67,14 @@ class DocumentationTests(unittest.TestCase):
             self.assertEqual(set(re.findall(r"andesops-(\d\S+?)-py3", page)), {version})
             self.assertEqual(set(re.findall(r"v\d+\.\d+\.\d+-alpha\.\d+", page)), {tag})
 
+    def test_links_of_the_package_page_work_outside_github(self):
+        page = (ROOT / "docs" / "package.md").read_text(encoding="utf-8")
+        links = re.findall(r"\]\(([^)]+)\)", page)
+        self.assertTrue(links)
+        for link in links:
+            self.assertTrue(link.startswith("https://"), link)
+        self.assertNotIn("> [!", page)
+
 
 if __name__ == "__main__":
     unittest.main()

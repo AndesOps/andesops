@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- Prepare the publication to PyPI, with a manual approval and without stored passwords.
+
 ## 0.1.0a8 (alpha)
 - Write the first policy from three questions with `andesops init`.
 - Publish AndesOps under the Apache License 2.0.
