@@ -115,6 +115,7 @@ def init(path: Path, ask: Ask) -> int:
         print("AndesOps: the policy could not be written.", file=sys.stderr)
         return 3
     print("\nThe policy is ready. Use it with:\n"
-          f"  andesops scan --plan plan.json --policy {shlex.quote(str(path))} --format text --include-addresses\n"
+          f"  andesops scan --plan plan.json --policy {shlex.quote(str(path))} "
+          "--format text --include-addresses\n"
           "Ask for a review of its changes: whoever edits it can weaken it.")
     return 0
