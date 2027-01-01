@@ -14,7 +14,7 @@ FIXTURE = Path(__file__).parent / "fixtures" / "synthetic.plan.json"
 
 
 def fixture():
-    return json.loads(FIXTURE.read_text())
+    return json.loads(FIXTURE.read_text(encoding="utf-8"))
 
 
 class AnalysisTests(unittest.TestCase):
@@ -105,7 +105,7 @@ class AnalysisTests(unittest.TestCase):
                        '{"invalid":NaN}', '{'):
             with self.subTest(source=source), tempfile.TemporaryDirectory() as directory:
                 path = Path(directory) / "input.json"
-                path.write_text(source)
+                path.write_text(source, encoding="utf-8")
                 with self.assertRaises(PlanError):
                     load_plan(path)
 
@@ -154,7 +154,7 @@ class AnalysisTests(unittest.TestCase):
             path = Path(directory) / "input.json"
             data = fixture()
             data["complete"] = False
-            path.write_text(json.dumps(data))
+            path.write_text(json.dumps(data), encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()) as out:
                 self.assertEqual(main(["scan", "--plan", str(path), "--fail-on-destructive"]), 3)
             self.assertEqual(json.loads(out.getvalue())["decision"], "indeterminate")

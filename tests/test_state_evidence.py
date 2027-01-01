@@ -152,7 +152,7 @@ class MovedTests(unittest.TestCase):
     """A real Terraform 1.10.5 plan: renames, a renamed module and a new instance key."""
 
     def test_dependents_that_record_the_old_address(self):
-        raw = json.loads((AZURE.parent / "moved.plan.json").read_text())
+        raw = json.loads((AZURE.parent / "moved.plan.json").read_text(encoding="utf-8"))
         found = graph(raw)
         self.assertEqual(found["unmapped_resource_count"], 0)
         names = {node["resource_index"]: node["address"].replace("terraform_data.", "")

@@ -34,9 +34,10 @@ class PolicyTests(unittest.TestCase):
     def scan(self, policy, *args, plan=None):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "andesops.toml"
-            path.write_text(policy)
+            path.write_text(policy, encoding="utf-8")
             source = Path(directory) / "plan.json"
-            source.write_text(json.dumps(plan) if plan else RENAME.read_text())
+            source.write_text(json.dumps(plan) if plan else RENAME.read_text(encoding="utf-8"),
+                              encoding="utf-8")
             out, error = io.StringIO(), io.StringIO()
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(error):
                 code = main(["scan", "--plan", str(source), "--policy", str(path), *args])
@@ -84,7 +85,7 @@ class PolicyTests(unittest.TestCase):
         for output in ("text", "markdown"):
             with self.subTest(output=output), tempfile.TemporaryDirectory() as directory:
                 path = Path(directory) / "andesops.toml"
-                path.write_text("version = 1" + adjust("low", ["AO-RISK-001"]))
+                path.write_text("version = 1" + adjust("low", ["AO-RISK-001"]), encoding="utf-8")
                 out = io.StringIO()
                 with contextlib.redirect_stdout(out):
                     main(["scan", "--plan", str(RENAME), "--policy", str(path),
@@ -122,7 +123,7 @@ class PolicyTests(unittest.TestCase):
 
     def test_expiry_uses_the_plan_time(self):
         policy = 'version = 1\nfail_on = "high"' + ACCEPT
-        plan = json.loads(RENAME.read_text())
+        plan = json.loads(RENAME.read_text(encoding="utf-8"))
         for timestamp, code in (("2026-12-31T23:59:59Z", 0), ("2027-01-01T00:00:00Z", 2),
                                 (None, 2), ("yesterday", 2), (5, 2)):
             plan["timestamp"] = timestamp
@@ -138,7 +139,7 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual((code, [m["rule"] for m in report["policy"]["denied"]]), (2, ["never"]))
         code, _ = self.scan('version = 1\nfail_on = "high"' + everything, "--fail-on-destructive")
         self.assertEqual(code, 2)
-        plan = json.loads(RENAME.read_text()) | {"complete": False}
+        plan = json.loads(RENAME.read_text(encoding="utf-8")) | {"complete": False}
         code, _ = self.scan('version = 1\nfail_on = "high"' + everything, plan=plan)
         self.assertEqual(code, 3)
 
@@ -199,7 +200,7 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual((len(policy.critical), len(policy.deny), len(policy.accept)), (1, 1, 1))
 
     def test_deny_and_critical_follow_a_move_but_exceptions_do_not(self):
-        plan = json.loads(RENAME.read_text())
+        plan = json.loads(RENAME.read_text(encoding="utf-8"))
         change = next(c for c in plan["resource_changes"] if c["address"] == VNET)
         change["previous_address"] = "module.production.azurerm_virtual_network.lab"
         rule = 'name = "p"\naddresses = ["module.production.*"]\n'
@@ -397,8 +398,8 @@ class CriticalTests(unittest.TestCase):
         self.assertIn("too large to check", found["route.r"][0][1])
 
     def test_control_types_exist_in_the_provider(self):
-        types = set((ROOT / "tests/fixtures/azurerm/types.txt").read_text().split())
-        entra = set((ROOT / "tests/fixtures/azuread-types.txt").read_text().split())
+        types = set((ROOT / "tests/fixtures/azurerm/types.txt").read_text(encoding="utf-8").split())
+        entra = set((ROOT / "tests/fixtures/azuread-types.txt").read_text(encoding="utf-8").split())
         used = {name for table in (reach.PARTS, reach.JOINS, reach.MEMBERS)
                 for kind, targets in table.items() for name in (kind, *targets)}
         used |= reach.POINTERS | reach._NOT_POINTED

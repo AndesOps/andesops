@@ -207,7 +207,7 @@ class DetailTests(unittest.TestCase):
                 report = analyze(load_plan(path, include_dependencies=True), include_risk=True,
                                  include_addresses=True)
                 changes = report["risk_assessment"]["changes"]
-                self.assertEqual(len(changes), len(json.loads(path.read_text())[
+                self.assertEqual(len(changes), len(json.loads(path.read_text(encoding="utf-8"))[
                     "resource_changes"]))
                 for item in changes:
                     rules = {signal["rule_id"] for signal in item["signals"]}

@@ -49,7 +49,7 @@ class TerraformPlanTests(unittest.TestCase):
         self.assertEqual(graph["unresolved_dependent_count"], 0)
 
     def test_terraform_omits_static_for_each_expression(self):
-        resources = json.loads(PLAN.read_text())["configuration"]["root_module"]["resources"]
+        resources = json.loads(PLAN.read_text(encoding="utf-8"))["configuration"]["root_module"]["resources"]
         keyed = next(item for item in resources if item["name"] == "keyed")
         self.assertNotIn("for_each_expression", keyed)
 

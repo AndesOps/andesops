@@ -101,7 +101,7 @@ def main() -> int:
     missing = [f"{kind}.{path or ''}" for kind, path in checked
                if kind not in known or (path and not exists(known[kind], path))]
     reviewed = {line for line in (Path(__file__).parents[1] / "tests" / "fixtures"
-                                  / "azuread-types.txt").read_text().split()}
+                                  / "azuread-types.txt").read_text(encoding="utf-8").split()}
     missing += [f"{kind} was not reviewed" for kind in known
                 if kind.startswith("azuread_") and kind not in reviewed]
     print(f"{len(checked)} types and attributes checked, {len(missing)} missing.")

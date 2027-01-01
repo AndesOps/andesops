@@ -195,7 +195,8 @@ def load_policy(path: Path) -> Policy:
             raw = source.read(MAX_POLICY_BYTES + 1)
         if len(raw) > MAX_POLICY_BYTES:
             raise PolicyError("The policy exceeds the supported file size.")
-        data = tomllib.loads(raw.decode())
+        # Some Windows editors start the file with a byte order mark.
+        data = tomllib.loads(raw.decode("utf-8-sig"))
     except (OSError, ValueError, RecursionError):
         raise PolicyError("Unable to read or parse the policy as TOML.") from None
     return parse_policy(data)

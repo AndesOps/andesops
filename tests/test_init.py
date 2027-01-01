@@ -81,9 +81,9 @@ class InitTests(unittest.TestCase):
     def test_existing_files_and_cancelling(self):
         self.assertEqual(self.run_init("module.a")[0], 3)
         self.assertFalse(self.path.exists())
-        self.path.write_text("mine")
+        self.path.write_text("mine", encoding="utf-8")
         self.assertEqual(self.run_init("module.a", "", "y", "2")[0], 3)
-        self.assertEqual(self.path.read_text(), "mine")
+        self.assertEqual(self.path.read_text(encoding="utf-8"), "mine")
         self.path = self.path.parent / "missing" / "andesops.toml"
         self.assertEqual(self.run_init("module.a", "", "y", "2")[0], 3)
 

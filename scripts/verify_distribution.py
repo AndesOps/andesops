@@ -23,7 +23,7 @@ def require(condition, message):
 
 
 def project_version():
-    return tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
+    return tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
 
 
 def release_tag(version):

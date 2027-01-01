@@ -61,7 +61,7 @@ class DocumentationTests(unittest.TestCase):
         self.assertIn(example, out.getvalue())
 
     def test_the_version_is_the_current_one(self):
-        version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
+        version = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
         tag = "v" + version.replace("a", "-alpha.")
         releases = (ROOT / "docs" / "releases.md").read_text(encoding="utf-8")
         self.assertIn("\npip install andesops\n", README)

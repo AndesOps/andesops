@@ -1,6 +1,7 @@
 """Offline CLI with explicit advisory and blocking behavior."""
 
 import argparse
+import io
 import json
 import sys
 from dataclasses import replace
@@ -83,6 +84,9 @@ def main(argv: list[str] | None = None) -> int:
         decision = "policy_passed" if args.fail_on_destructive or (
             policy is not None and policy.blocks) else "advisory"
     report["decision"] = decision
+    # When Windows saves the output in a file, its encoding has no place for some symbols.
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8")
     if args.format == "json":
         print(json.dumps(report, indent=2, sort_keys=True))
     else:
