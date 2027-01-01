@@ -141,6 +141,12 @@ class InventoryTests(unittest.TestCase):
         users = self.users(pages=[answer(row("/vnet-app"))])
         self.assertEqual(users["azurerm_virtual_network.main"], ["hub/vnet-hub"])
 
+    def test_a_network_does_not_use_its_own_subnets(self):
+        """The plan deletes a subnet of a network that another project manages."""
+        plan = copy.deepcopy(PLAN)
+        plan["resource_changes"] = [plan["resource_changes"][2]]
+        self.assertEqual(self.users(plan=plan), {"azurerm_subnet.data": ["payments/pe-sql"]})
+
     def test_a_network_without_users(self):
         network = row("/vnet-app")
         network["links"] = None
