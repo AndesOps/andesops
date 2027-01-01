@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0a8 (alpha)
 - Write the first policy from three questions with `andesops init`.
 - Publish AndesOps under the Apache License 2.0.
 
