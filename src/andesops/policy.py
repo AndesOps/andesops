@@ -8,10 +8,10 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from andesops.dependencies import resource_type
-from andesops.evidence import Signal
-from andesops.plan import Change, Plan
-from andesops.risk import LEVELS, RECOMMENDATIONS, RiskReport
+from andesops.review.risk import LEVELS, RECOMMENDATIONS, RiskReport
+from andesops.rules.evidence import Signal
+from andesops.terraform.dependencies import resource_type
+from andesops.terraform.plan import Change, Plan
 
 MAX_POLICY_BYTES = 256 * 1024
 MAX_RULES = 200

@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from andesops.analysis import analyze
 from andesops.cli import main
-from andesops.plan import parse_plan
+from andesops.terraform.plan import parse_plan
 
 FIXTURES = Path(__file__).parent / "fixtures"
 REAL = FIXTURES / "terraform-modules" / "change.plan.json"
@@ -96,8 +96,9 @@ class RiskTests(unittest.TestCase):
 
     def test_budgets_never_lower_attention(self):
         data = plan({"a": REPLACE, "b": REPLACE, "c": ["no-op"]}, [("c", "a"), ("c", "b")])
-        for name in ("impact.MAX_IMPACT_SEEDS", "impact.MAX_IMPACT_PAIRS",
-                     "impact.MAX_TRAVERSAL_STEPS", "dependencies.MAX_REFERENCE_ENTRIES"):
+        for name in ("review.impact.MAX_IMPACT_SEEDS", "review.impact.MAX_IMPACT_PAIRS",
+                     "review.impact.MAX_TRAVERSAL_STEPS",
+                     "terraform.dependencies.MAX_REFERENCE_ENTRIES"):
             for limit in (0, 1):
                 with self.subTest(name=name, limit=limit), patch(f"andesops.{name}", limit):
                     self.assertEqual({level for level, _ in rules(data).values()}, {"high"})

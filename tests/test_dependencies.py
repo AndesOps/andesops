@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from andesops.analysis import analyze
 from andesops.cli import main
-from andesops.plan import parse_plan
+from andesops.terraform.plan import parse_plan
 
 FIXTURE = Path(__file__).parent / "fixtures" / "dependencies.plan.json"
 
@@ -193,7 +193,7 @@ class DependencyTests(unittest.TestCase):
 
     def test_edge_budget_and_reference_budget(self):
         for field in ("MAX_GRAPH_EDGES", "MAX_REFERENCE_ENTRIES"):
-            with self.subTest(field=field), patch(f"andesops.dependencies.{field}", 1):
+            with self.subTest(field=field), patch(f"andesops.terraform.dependencies.{field}", 1):
                 result = graph(fixture())
                 self.assertTrue(result["budget_exhausted"])
                 self.assertLessEqual(len(result["edges"]), 1)

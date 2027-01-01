@@ -4,10 +4,10 @@ import random
 import unittest
 from pathlib import Path
 
-from andesops import entra
 from andesops.analysis import analyze
-from andesops.plan import parse_plan
-from andesops.settings import weakened
+from andesops.rules import entra
+from andesops.rules.checks import weakened
+from andesops.terraform.plan import parse_plan
 
 TYPES = set((Path(__file__).parent / "fixtures" / "azuread-types.txt").read_text().split())
 GLOBAL = "62e90394-69f5-4237-9190-012177145e10"

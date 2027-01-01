@@ -4,8 +4,6 @@ from collections import Counter
 from functools import partial
 from typing import Any
 
-from andesops.impact import build_impact
-from andesops.plan import Plan
 from andesops.policy import (
     Policy,
     adjusted,
@@ -13,7 +11,9 @@ from andesops.policy import (
     evaluate,
     unmatched_critical,
 )
-from andesops.risk import DESTRUCTIVE, RECOMMENDATIONS, assess
+from andesops.review.impact import build_impact
+from andesops.review.risk import DESTRUCTIVE, RECOMMENDATIONS, assess
+from andesops.terraform.plan import Plan
 
 MANAGEMENT = frozenset({"forget", "create-then-forget", "forget-then-create"})
 

@@ -24,7 +24,7 @@ AndesOps knows about them.
 | Encryption keys | 12 | Choose the encryption key of another resource |
 
 Management locks and resource groups are also recognized. The names are in
-[`azure.py`](../src/andesops/azure.py).
+[`resource_types.py`](../src/andesops/rules/azure/resource_types.py).
 
 ## Types without a role
 

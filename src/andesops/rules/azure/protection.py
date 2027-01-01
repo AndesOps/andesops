@@ -7,7 +7,7 @@ backup is kept, so they are compared with their previous value instead of being 
 import re
 from collections.abc import Iterator
 
-from andesops.evidence import (
+from andesops.rules.evidence import (
     Comparison,
     Resource,
     Setting,

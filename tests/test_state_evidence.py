@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from andesops.analysis import analyze
-from andesops.plan import load_plan, parse_plan
+from andesops.terraform.plan import load_plan, parse_plan
 
 AZURE = Path(__file__).parent / "fixtures" / "azurerm"
 
@@ -106,7 +106,7 @@ class StateEvidenceTests(unittest.TestCase):
         state = {"a": ["b"], "b": ["a"]}
         raw = plan(dict.fromkeys(state, "delete"), {}, state)
         self.assertEqual({edge[:2] for edge in edges(raw)}, {("a", "b"), ("b", "a")})
-        with patch("andesops.dependencies.MAX_GRAPH_EDGES", 1):
+        with patch("andesops.terraform.dependencies.MAX_GRAPH_EDGES", 1):
             self.assertTrue(graph(raw)["budget_exhausted"])
 
     def test_state_values_are_never_reported(self):

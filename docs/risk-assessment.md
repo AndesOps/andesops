@@ -141,7 +141,7 @@ The first four also apply to new resources. A role granted on request counts the
 permanent one. Report-only policies are not enforced, so weakening one is not reported.
 
 Of the 58 types of azuread 3.10.0, 54 have a role in these rules and the others use the general
-rules. The lists are in [`entra.py`](../src/andesops/entra.py).
+rules. The lists are in [`entra.py`](../src/andesops/rules/entra.py).
 
 Known gaps: `azuread_directory_role_member` points to the role inside your tenant, so the plan
 does not say which one it is; custom roles are checked only for the right to add credentials;
@@ -172,9 +172,10 @@ Moving from a general series to a burstable one is, because it cannot use its pr
 the time. Two sizes without a clear order, such as the DTU and vCore models of a database, are
 reported as undetermined.
 
-The [access settings](../src/andesops/settings.py), the
-[protection settings](../src/andesops/protection.py), the
-[capacity settings](../src/andesops/capacity.py) and the [types](../src/andesops/azure.py)
+The [access settings](../src/andesops/rules/azure/settings.py), the
+[protection settings](../src/andesops/rules/azure/protection.py), the
+[capacity settings](../src/andesops/rules/azure/capacity.py) and the
+[types](../src/andesops/rules/azure/resource_types.py)
 are explicit lists, checked against the azurerm 5.16.0 schema. Known gaps: IP groups and the
 priority of the rules in Azure Firewall; addresses in App
 Service restrictions, IoT DPS filters, Oracle databases and Batch node management; default

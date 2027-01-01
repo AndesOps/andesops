@@ -3,8 +3,8 @@
 from collections import deque
 from dataclasses import dataclass
 
-from andesops.dependencies import Dependency
-from andesops.plan import Plan
+from andesops.terraform.dependencies import Dependency
+from andesops.terraform.plan import Plan
 
 # Read/no-op operations and state-only moves are not impact seeds.
 IMPACT_OPERATIONS = frozenset({

@@ -2,11 +2,12 @@ import json
 import unittest
 from pathlib import Path
 
-from andesops import azure, capacity, exposure, protection, settings
 from andesops.analysis import analyze
-from andesops.plan import parse_plan
-from andesops.risk import RECOMMENDATIONS
-from andesops.text import render
+from andesops.output.text import render
+from andesops.review.risk import RECOMMENDATIONS
+from andesops.rules.azure import capacity, exposure, protection, settings
+from andesops.rules.azure import resource_types as azure
+from andesops.terraform.plan import parse_plan
 
 FIXTURES = Path(__file__).parent / "fixtures" / "azurerm"
 REPLACE = ["delete", "create"]

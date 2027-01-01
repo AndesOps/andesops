@@ -2,11 +2,11 @@ import json
 import unittest
 from pathlib import Path
 
-from andesops import capacity
 from andesops.analysis import analyze
-from andesops.capacity import COMPARISONS
-from andesops.plan import load_plan
-from andesops.settings import weakened
+from andesops.rules.azure import capacity
+from andesops.rules.azure.capacity import COMPARISONS
+from andesops.rules.checks import weakened
+from andesops.terraform.plan import load_plan
 
 FIXTURES = Path(__file__).parent / "fixtures" / "azurerm"
 # A lower and a higher value for each path that is not a plain number.

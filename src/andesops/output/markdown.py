@@ -3,8 +3,7 @@
 import re
 from typing import Any
 
-from andesops.risk import LEVELS
-from andesops.text import (
+from andesops.output.text import (
     DECISIONS,
     LABELS,
     adjustments,
@@ -14,6 +13,7 @@ from andesops.text import (
     notes,
     summary,
 )
+from andesops.review.risk import LEVELS
 
 ICONS = {"high": "🔴", "medium": "🟠", "low": "⚪"}
 

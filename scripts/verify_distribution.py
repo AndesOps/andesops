@@ -55,7 +55,8 @@ def verify_archives(wheel, source, version):
     with zipfile.ZipFile(wheel) as archive:
         names = set(archive.namelist())
         info = f"andesops-{version}.dist-info"
-        modules = {f"andesops/{p.name}" for p in (ROOT / "src/andesops").glob("*.py")}
+        modules = {p.relative_to(ROOT / "src").as_posix()
+                   for p in (ROOT / "src/andesops").rglob("*.py")}
         require(modules <= names, "Wheel missing core modules")
         require(all(name in modules or name.startswith(info + "/") for name in names),
                 "Unexpected wheel content")

@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from andesops.analysis import analyze
-from andesops.plan import load_plan
+from andesops.terraform.plan import load_plan
 
 PLAN = Path(__file__).parent / "fixtures" / "terraform-modules" / "change.plan.json"
 T = "terraform_data."

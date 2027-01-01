@@ -3,10 +3,10 @@ import json
 import random
 import unittest
 
-from andesops import azapi
 from andesops.analysis import analyze
-from andesops.arm_types import TYPES
-from andesops.plan import parse_plan
+from andesops.rules.azure import azapi
+from andesops.rules.azure.arm_types import TYPES
+from andesops.terraform.plan import parse_plan
 
 IDS = "/subscriptions/x/resourceGroups/rg/providers/Microsoft.Network"
 

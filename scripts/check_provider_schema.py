@@ -10,7 +10,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
 
-from andesops import azure, capacity, entra, exposure, protection, reach, settings  # noqa: E402
+from andesops.review import reach  # noqa: E402
+from andesops.rules import entra  # noqa: E402
+from andesops.rules.azure import (  # noqa: E402
+    capacity,
+    exposure,
+    protection,
+    resource_types,
+    settings,
+)
 
 CONDITIONAL_ACCESS = "azuread_conditional_access_policy"
 ENTRA_PATHS = [
@@ -70,13 +78,13 @@ def named() -> Iterator[tuple[str, str | None]]:
             if getattr(item, "same", ""):
                 yield kind, item.same
     yield from capacity.RESTARTED.items()
-    yield from azure.DEFAULT_ACTIONS.items()
-    yield from azure.ALLOWED_ADDRESSES.items()
+    yield from resource_types.DEFAULT_ACTIONS.items()
+    yield from resource_types.ALLOWED_ADDRESSES.items()
     yield from ENTRA_PATHS
     for kind, blocks in exposure.COLLECTIONS.items():
         for block in blocks:
             yield kind, f"{block}.rule.source_addresses" if block else "rule.source_addresses"
-    for module in (azure, entra):
+    for module in (resource_types, entra):
         for name, value in vars(module).items():
             if name.isupper() and isinstance(value, frozenset):
                 yield from ((kind, None) for kind in value if kind.startswith("azur"))

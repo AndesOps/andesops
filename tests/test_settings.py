@@ -2,11 +2,13 @@ import json
 import unittest
 from pathlib import Path
 
-from andesops import evidence, protection, settings
 from andesops.analysis import analyze
-from andesops.plan import load_plan, parse_plan
-from andesops.risk import RECOMMENDATIONS
-from andesops.settings import SETTINGS, weakened
+from andesops.review.risk import RECOMMENDATIONS
+from andesops.rules import evidence
+from andesops.rules.azure import protection, settings
+from andesops.rules.azure.settings import SETTINGS
+from andesops.rules.checks import weakened
+from andesops.terraform.plan import load_plan, parse_plan
 
 FIXTURES = Path(__file__).parent / "fixtures" / "azurerm"
 # For each check: a weak value, a safe one, and whether an unset value is weak.

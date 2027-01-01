@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from andesops.analysis import analyze
-from andesops.plan import parse_plan
+from andesops.terraform.plan import parse_plan
 
 T = "terraform_data."
 
@@ -149,7 +149,7 @@ class ModuleTests(unittest.TestCase):
 
     def test_resolution_budget(self):
         root = {"resources": [res("a", **COUNT), res("b", T + "a")]}
-        with patch("andesops.dependencies.MAX_RESOLUTION_STEPS", 1):
+        with patch("andesops.terraform.dependencies.MAX_RESOLUTION_STEPS", 1):
             graph = scan(root, InstanceTests.ADDRESSES)["dependency_graph"]
         self.assertTrue(graph["budget_exhausted"])
         self.assertEqual(json.dumps(graph["edges"]), "[]")

@@ -12,9 +12,9 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
 
-from andesops import azure, capacity, protection, settings
-from andesops.arm_types import TYPES
-from andesops.evidence import (
+from andesops.rules.azure import capacity, protection, resource_types, settings
+from andesops.rules.azure.arm_types import TYPES
+from andesops.rules.evidence import (
     Comparison,
     Resource,
     Setting,
@@ -451,7 +451,7 @@ for _item in _RULES:
         _paths[_item.path] = isinstance(_item, Comparison) and _item.unset == "ignore"
         if isinstance(_item, Comparison) and _item.same:
             _paths.setdefault(_item.same, True)
-for _table in (azure.DEFAULT_ACTIONS, azure.ALLOWED_ADDRESSES):
+for _table in (resource_types.DEFAULT_ACTIONS, resource_types.ALLOWED_ADDRESSES):
     for _kind, _path in _table.items():
         _USED.setdefault(_kind, {})[_path] = False
 

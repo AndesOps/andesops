@@ -12,8 +12,9 @@ import re
 from collections.abc import Iterator
 from typing import Any
 
-from andesops import azure, capacity, entra, exposure, protection
-from andesops.evidence import (
+from andesops.rules.addresses import covers, is_wide
+from andesops.rules.azure import resource_types
+from andesops.rules.evidence import (
     Resource,
     Setting,
     Signal,
@@ -28,7 +29,6 @@ from andesops.evidence import (
     values,
     weak_settings,
 )
-from andesops.exposure import covers, is_wide
 
 
 def _public(value: object) -> bool | None:
@@ -62,9 +62,9 @@ _ANONYMOUS = "Allows reading its content or connecting without signing in."
 
 SETTINGS = (
     Setting("AO-AZURE-102", "high", _OPEN, "public_network_access_enabled",
-            azure.PUBLIC_ACCESS_FLAG, _public),
+            resource_types.PUBLIC_ACCESS_FLAG, _public),
     Setting("AO-AZURE-102", "high", _OPEN, "public_network_access",
-            azure.PUBLIC_ACCESS_MODE, _public),
+            resource_types.PUBLIC_ACCESS_MODE, _public),
     Setting("AO-AZURE-102", "high", _OPEN, "public_network_enabled",
             kinds("data_factory purview_account"), _public),
     Setting("AO-AZURE-102", "high", _OPEN, "network_rule_set.public_network_access_enabled",
@@ -182,7 +182,7 @@ def _closed(item: Resource) -> bool:
 
 
 def _default_denied(item: Resource) -> bool:
-    path = azure.DEFAULT_ACTIONS.get(item.kind)
+    path = resource_types.DEFAULT_ACTIONS.get(item.kind)
     if path is None or is_unknown(item.unknown, path):
         return False
     actions = strings(item.after, path)
@@ -191,8 +191,8 @@ def _default_denied(item: Resource) -> bool:
 
 def _firewall(item: Resource) -> Iterator[Signal]:
     """Built-in firewalls of a service: the default action and the allowed addresses."""
-    default = azure.DEFAULT_ACTIONS.get(item.kind)
-    allowed = azure.ALLOWED_ADDRESSES.get(item.kind)
+    default = resource_types.DEFAULT_ACTIONS.get(item.kind)
+    allowed = resource_types.ALLOWED_ADDRESSES.get(item.kind)
     if item.new or (default is None and allowed is None) or _closed(item):
         return
     opened = "Its firewall stops blocking by default; other networks could connect."
@@ -215,7 +215,7 @@ def _firewall(item: Resource) -> Iterator[Signal]:
     elif is_wide(after) and not is_wide(before) and (before or default is not None):
         yield Signal("high", "AO-AZURE-104",
                      "Its firewall allows any address or a very wide range.")
-    elif (item.kind in azure.EMPTY_ALLOWS_ALL and before and not after
+    elif (item.kind in resource_types.EMPTY_ALLOWS_ALL and before and not after
           and item.after.get("is_virtual_network_filter_enabled") is not True
           and item.after.get("private_cluster_enabled") is not True):
         yield Signal("high", "AO-AZURE-104", "Its list of allowed addresses is removed.")
@@ -232,7 +232,7 @@ def _address(value: dict[str, Any], names: tuple[str, str]) -> int | None:
 
 
 def _database_firewall(item: Resource) -> Iterator[Signal]:
-    if item.kind not in azure.ADDRESS_RANGE_RULES:
+    if item.kind not in resource_types.ADDRESS_RANGE_RULES:
         return
 
     def kind_of(value: dict[str, Any]) -> str | None:
@@ -254,7 +254,7 @@ def _database_firewall(item: Resource) -> Iterator[Signal]:
     if now == "wide":
         yield Signal("high", "AO-AZURE-105",
                      "Opens the service to any address or a very wide range.")
-    elif now == "azure" and item.kind in azure.ZERO_ALLOWS_AZURE:
+    elif now == "azure" and item.kind in resource_types.ZERO_ALLOWS_AZURE:
         yield Signal("medium", "AO-AZURE-105",
                      "Opens the service to all of Azure, including other customers.")
 
@@ -332,18 +332,6 @@ def _identity(item: Resource) -> Iterator[Signal]:
                      "Loses a managed identity; what it accesses with it could stop working.")
 
 
-_CHECKS = (exposure.signals, _settings, _firewall, _database_firewall, _address_space,
-           _broad_role, _identity, protection.signals, capacity.signals)
-
-
-def weakened(kind: str, change: dict[str, Any]) -> tuple[Signal, ...]:
-    """Signals for one resource that will exist afterwards, without repeating any."""
-    after = change.get("after")
-    checks = {"azurerm": _CHECKS, "azuread": (entra.signals,)}.get(kind.partition("_")[0])
-    if checks is None or not isinstance(after, dict):
-        return ()
-    before, unknown = change.get("before"), change.get("after_unknown")
-    item = Resource(kind, before if isinstance(before, dict) else {}, after,
-                     unknown if isinstance(unknown, dict) else {}, not isinstance(before, dict))
-    # Several settings can share a sentence, such as two kinds of keys in one resource.
-    return tuple(dict.fromkeys(signal for check in checks for signal in check(item)))
+def signals(item: Resource) -> Iterator[Signal]:
+    for check in (_settings, _firewall, _database_firewall, _address_space, _broad_role, _identity):
+        yield from check(item)

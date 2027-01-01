@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from andesops.analysis import analyze
 from andesops.cli import main
-from andesops.plan import PlanError, load_plan, parse_plan
+from andesops.terraform.plan import PlanError, load_plan, parse_plan
 
 FIXTURE = Path(__file__).parent / "fixtures" / "synthetic.plan.json"
 
@@ -110,7 +110,7 @@ class AnalysisTests(unittest.TestCase):
                     load_plan(path)
 
     def test_size_limit(self):
-        with patch("andesops.plan.MAX_PLAN_BYTES", 10), self.assertRaises(PlanError):
+        with patch("andesops.terraform.plan.MAX_PLAN_BYTES", 10), self.assertRaises(PlanError):
             load_plan(FIXTURE)
 
     def test_cli_advisory_and_gate(self):

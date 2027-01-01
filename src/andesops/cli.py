@@ -6,12 +6,12 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
-from andesops import markdown, text
 from andesops.analysis import analyze
-from andesops.explain import explain, listing
 from andesops.init import init
-from andesops.plan import PlanError, load_plan
+from andesops.output import markdown, text
 from andesops.policy import Policy, PolicyError, load_policy
+from andesops.rules.explain import explain, listing
+from andesops.terraform.plan import PlanError, load_plan
 
 
 def main(argv: list[str] | None = None) -> int:
