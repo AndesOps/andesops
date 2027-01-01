@@ -6,11 +6,32 @@ build-backend = "setuptools.build_meta"
 name = "andesops"
 version = "0.1.0a8"
 description = "Infrastructure change intelligence for Terraform plans"
-readme = "README.md"
+# The page of the package; the links of the README work only in GitHub.
+readme = "docs/package.md"
+authors = [{ name = "Alex Valencia Amancio" }]
+keywords = ["terraform", "opentofu", "azure", "infrastructure", "review"]
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.12"
 dependencies = []
+
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Intended Audience :: System Administrators",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: System :: Systems Administration",
+]
+
+[project.urls]
+Homepage = "https://github.com/AndesOps"
+Documentation = "https://github.com/AndesOps/andesops-docs"
+Source = "https://github.com/AndesOps/andesops"
+Issues = "https://github.com/AndesOps/andesops/issues"
+Changelog = "https://github.com/AndesOps/andesops/blob/main/CHANGELOG.md"
 
 [project.scripts]
 andesops = "andesops.cli:main"
