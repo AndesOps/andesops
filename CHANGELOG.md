@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Follow the dependencies that the JSON plan leaves out with `--graph`, which reads the output of
+  `terraform graph`: locals, `dynamic` blocks and `replace_triggered_by`, also in new resources.
 - Show who uses, in Azure, what the plan deletes or replaces, and what is inside it, with
   `andesops inventory --save` and `--inventory`. It works for every type of resource. New rules
   `AO-AZURE-123` and `AO-AZURE-124`. `andesops scan` still works offline.

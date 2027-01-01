@@ -1,0 +1,36 @@
+digraph {
+	compound = "true"
+	newrank = "true"
+	subgraph "root" {
+		"[root] module.app.terraform_data.api (expand)" [label = "module.app.terraform_data.api", shape = "box"]
+		"[root] provider[\"terraform.io/builtin/terraform\"]" [label = "provider[\"terraform.io/builtin/terraform\"]", shape = "diamond"]
+		"[root] terraform_data.after (expand)" [label = "terraform_data.after", shape = "box"]
+		"[root] terraform_data.by_local (expand)" [label = "terraform_data.by_local", shape = "box"]
+		"[root] terraform_data.by_several (expand)" [label = "terraform_data.by_several", shape = "box"]
+		"[root] terraform_data.by_trigger (expand)" [label = "terraform_data.by_trigger", shape = "box"]
+		"[root] terraform_data.database (expand)" [label = "terraform_data.database", shape = "box"]
+		"[root] terraform_data.direct (expand)" [label = "terraform_data.direct", shape = "box"]
+		"[root] terraform_data.network (expand)" [label = "terraform_data.network", shape = "box"]
+		"[root] local.database (expand)" -> "[root] terraform_data.database (expand)"
+		"[root] local.networks (expand)" -> "[root] terraform_data.network (expand)"
+		"[root] module.app (close)" -> "[root] module.app.terraform_data.api (expand)"
+		"[root] module.app.local.address (expand)" -> "[root] module.app.var.database (expand)"
+		"[root] module.app.terraform_data.api (expand)" -> "[root] module.app.local.address (expand)"
+		"[root] module.app.var.database (expand)" -> "[root] local.database (expand)"
+		"[root] module.app.var.database (expand)" -> "[root] module.app (expand)"
+		"[root] provider[\"terraform.io/builtin/terraform\"] (close)" -> "[root] module.app.terraform_data.api (expand)"
+		"[root] provider[\"terraform.io/builtin/terraform\"] (close)" -> "[root] terraform_data.after (expand)"
+		"[root] provider[\"terraform.io/builtin/terraform\"] (close)" -> "[root] terraform_data.by_several (expand)"
+		"[root] provider[\"terraform.io/builtin/terraform\"] (close)" -> "[root] terraform_data.by_trigger (expand)"
+		"[root] provider[\"terraform.io/builtin/terraform\"] (close)" -> "[root] terraform_data.direct (expand)"
+		"[root] root" -> "[root] module.app (close)"
+		"[root] root" -> "[root] provider[\"terraform.io/builtin/terraform\"] (close)"
+		"[root] terraform_data.after (expand)" -> "[root] terraform_data.by_local (expand)"
+		"[root] terraform_data.by_local (expand)" -> "[root] local.database (expand)"
+		"[root] terraform_data.by_several (expand)" -> "[root] local.networks (expand)"
+		"[root] terraform_data.by_trigger (expand)" -> "[root] terraform_data.database (expand)"
+		"[root] terraform_data.database (expand)" -> "[root] provider[\"terraform.io/builtin/terraform\"]"
+		"[root] terraform_data.direct (expand)" -> "[root] terraform_data.network (expand)"
+		"[root] terraform_data.network (expand)" -> "[root] provider[\"terraform.io/builtin/terraform\"]"
+	}
+}
