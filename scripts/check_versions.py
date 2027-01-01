@@ -13,6 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
 FIXTURE = ROOT / "tests" / "fixtures" / "terraform-modules"
+GRAPH = ROOT / "tests" / "fixtures" / "terraform-graph"
 KEPT_OBJECT = """
 variable "gen" { default = 1 }
 resource "terraform_data" "kept" {
@@ -46,6 +47,24 @@ def scan(path: Path, *options: str) -> tuple[int, dict]:
     return result.returncode, json.loads(result.stdout)
 
 
+def check_graph(tool: str, folder: Path) -> int:
+    """Each version writes its graph in its own way, and all must give the same dependencies."""
+    shutil.copytree(GRAPH, folder)
+    _, expected = scan(folder / "new.plan.json", "--graph", str(folder / "simple.dot"))
+    run(folder, tool, "init", "-input=false", "-no-color")
+    run(folder, tool, "plan", "-input=false", "-no-color", "-out=plan")
+    path, graph = folder / "plan.json", folder / "graph.dot"
+    path.write_text(run(folder, tool, "show", "-json", "plan"), encoding="utf-8")
+    graph.write_text(run(folder, tool, "graph"), encoding="utf-8")
+    code, found = scan(path, "--graph", str(graph), "--opentofu")
+    # Only the dependencies: OpenTofu gives a reason for replace_triggered_by in new resources.
+    if code or comparable(found)["dependency_graph"] != comparable(expected)["dependency_graph"]:
+        print(json.dumps(found, indent=2))
+        raise SystemExit(f"The graph gives other dependencies (exit code {code}).")
+    return sum("terraform_graph" in edge["evidence"]
+               for edge in found["dependency_graph"]["edges"])
+
+
 def by_address(value: object, names: dict[int, str]) -> object:
     """Replace positions with names, because each tool can order the resources in its way."""
     if isinstance(value, dict):
@@ -57,7 +76,7 @@ def by_address(value: object, names: dict[int, str]) -> object:
     return value
 
 
-def comparable(report: dict) -> object:
+def comparable(report: dict) -> dict:
     names = {node["resource_index"]: node["address"]
              for node in report["dependency_graph"]["nodes"]}
     ignored = ("plan_completeness", "limitations")
@@ -85,6 +104,8 @@ def main() -> None:
             print(json.dumps(found, indent=2))
             raise SystemExit(f"The review differs from the one of Terraform 1.10.5 (exit code {code}).")
 
+        followed = check_graph(tool, Path(temporary) / "graph")
+
         if tool == "tofu":
             kept = Path(temporary) / "kept"
             kept.mkdir()
@@ -93,7 +114,8 @@ def main() -> None:
             if code or found["operation_counts"] != {"forget-then-create": 1}:
                 raise SystemExit(f"Unexpected operations: {found['operation_counts']}")
     print(f"PASS: same review for {len(expected['dependency_graph']['nodes'])} resources and "
-          f"{len(expected['dependency_graph']['edges'])} dependencies.")
+          f"{len(expected['dependency_graph']['edges'])} dependencies, and {followed} more that "
+          "only the graph has.")
 
 
 if __name__ == "__main__":

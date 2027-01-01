@@ -98,6 +98,9 @@ jobs:
           }
           Get-Content review.text
           if (-not (Select-String -Quiet "terraform_data.example" review.text)) { exit 1 }
+          terraform graph > graph.dot
+          andesops scan --plan plan.json --graph graph.dot --format text
+          if ($LASTEXITCODE) { exit 1 }
       # Both files pass through PowerShell, which changes their encoding.
       - name: Use an inventory in Windows PowerShell
         shell: powershell

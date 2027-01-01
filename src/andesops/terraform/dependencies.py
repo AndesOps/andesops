@@ -8,6 +8,8 @@ from collections.abc import Iterator, Set
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from andesops.terraform.graph_file import GraphError, TerraformGraph
+
 if TYPE_CHECKING:
     from andesops.terraform.plan import Change
 
@@ -31,6 +33,7 @@ GAP: Target = (-1, "")
 MODULE = "module_reference"
 DATA = "data_source_reference"
 STATE = "prior_state"
+GRAPH = "terraform_graph"
 REMOVABLE = frozenset({"delete", "forget"})
 
 
@@ -52,6 +55,8 @@ class DependencyGraph:
     unresolved_dependent_count: int = 0
     invalid_reference_groups: int = 0
     budget_exhausted: bool = False
+    # Whether the output of terraform graph was used too.
+    graph_used: bool = False
 
 
 def _reference_group(value: object) -> list[str] | None:
@@ -403,6 +408,63 @@ def _shared_instance(source: Scope, target: Scope) -> bool:
     return True
 
 
+def _add_graph_evidence(
+    resolver: _Resolver, recorded: TerraformGraph, incomplete: set[int],
+    evidence: dict[tuple[int, int], set[str]],
+) -> set[int]:
+    """Add what Terraform follows and the JSON plan leaves out, such as locals.
+
+    The graph has no instances, so a pair that the configuration already explains keeps its
+    more precise answer. Return the resources whose dependencies are now all known.
+    """
+    by_config: dict[str, list[tuple[Scope, Change]]] = {}
+    for (scope, base), instances in resolver.nodes.items():
+        prefix = "".join(f"module.{name}." for name, _ in scope)
+        by_config.setdefault(prefix + base, []).extend(
+            (scope, change) for change in instances.values()
+            if change.index not in resolver.removed)
+    if any(address not in recorded.needs for address, items in by_config.items()
+           if any(change.mode == "managed" for _, change in items)):
+        raise GraphError("The graph does not have every resource of the plan. Save both again "
+                         "from the same configuration.")
+
+    complete: set[int] = set()
+    for address, sources in by_config.items():
+        if address not in recorded.needs:
+            continue
+        # A data source that was already read is not in the plan, but what it needs is.
+        targets: list[str] = []
+        seen = {address}
+        pending = list(recorded.needs[address])
+        while pending:
+            name = pending.pop()
+            if name not in seen:
+                seen.add(name)
+                if by_config.get(name):
+                    targets.append(name)
+                else:
+                    pending += recorded.needs.get(name, ())
+        resolver._spend(len(seen))
+        pairs = {name: [(source.index, target.index) for scope, source in sources
+                        for other, target in by_config[name] if _shared_instance(scope, other)]
+                 for name in sorted(targets)}
+        partial: set[int] = set()
+        for found in pairs.values():
+            resolver._spend(len(found))
+            explained = [pair in evidence for pair in found]
+            if any(explained):
+                # Some other instance could still be used through what was not followed.
+                partial |= {pair[0] for pair, known in zip(found, explained, strict=True)
+                            if not known}
+                continue
+            if len(evidence) + len(found) > MAX_GRAPH_EDGES:
+                raise _Exhausted
+            for pair in found:
+                evidence[pair].add(GRAPH)
+        complete |= {source.index for _, source in sources} - partial
+    return complete & incomplete
+
+
 def _add_state_evidence(
     resolver: _Resolver, incomplete: set[int], evidence: dict[tuple[int, int], set[str]],
 ) -> None:
@@ -473,7 +535,9 @@ def _add_state_evidence(
         reachable[source] = reached
 
 
-def build_graph(raw: dict[str, object], changes: tuple[Change, ...]) -> DependencyGraph:
+def build_graph(
+    raw: dict[str, object], changes: tuple[Change, ...], recorded: TerraformGraph | None = None,
+) -> DependencyGraph:
     config = raw.get("configuration")
     if not isinstance(config, dict) or not isinstance(config.get("root_module"), dict):
         return DependencyGraph(available=False)
@@ -486,6 +550,7 @@ def build_graph(raw: dict[str, object], changes: tuple[Change, ...]) -> Dependen
     evidence: dict[tuple[int, int], set[str]] = defaultdict(set)
     inherited: dict[Scope, list[tuple[str, set[Target]]]] = {}
     incomplete: set[int] = set()
+    followed: set[int] = set()
     exhausted = False
     try:
         for (scope, base), instances in resolver.nodes.items():
@@ -513,6 +578,8 @@ def build_graph(raw: dict[str, object], changes: tuple[Change, ...]) -> Dependen
                         evidence[pair].add(
                             crossing
                             if crossing and kind == "configuration_reference" else kind)
+        if recorded is not None:
+            followed = _add_graph_evidence(resolver, recorded, incomplete, evidence)
         _add_state_evidence(resolver, incomplete, evidence)
     except _Exhausted:
         exhausted = True
@@ -529,7 +596,9 @@ def build_graph(raw: dict[str, object], changes: tuple[Change, ...]) -> Dependen
         unmatched_reference_entries=resolver.unmatched,
         unresolved_local_references=resolver.unresolved_locals,
         unresolved_dependent_count=sum(
-            change.index in incomplete and change.address not in records for change in changes),
+            change.index in incomplete - followed and change.address not in records
+            for change in changes),
         invalid_reference_groups=resolver.invalid,
         budget_exhausted=exhausted,
+        graph_used=recorded is not None,
     )

@@ -15,6 +15,7 @@ from andesops.inventory.reader import InventoryError, load_inventory
 from andesops.output import markdown, text
 from andesops.policy import Policy, PolicyError, load_policy
 from andesops.rules.explain import explain, listing
+from andesops.terraform.graph_file import GraphError, load_graph
 from andesops.terraform.plan import PlanError, load_plan
 
 
@@ -45,6 +46,9 @@ def main(argv: list[str] | None = None) -> int:
     scan.add_argument("--inventory", type=Path, action="append", metavar="FILE",
                       help="What exists in Azure, saved with andesops inventory; "
                            "repeat it for each page. Implies --risk.")
+    scan.add_argument("--graph", type=Path, metavar="FILE",
+                      help="The output of terraform graph for the same configuration, to follow "
+                           "the dependencies that the plan leaves out. Implies --dependencies.")
     saved = subcommands.add_parser(
         "inventory", help="Save what exists in Azure, or write the request that asks for it.")
     saved.add_argument("--save", type=Path, metavar="FILE",
@@ -94,9 +98,11 @@ def main(argv: list[str] | None = None) -> int:
         inventory = load_inventory(args.inventory) if args.inventory else None
         risk = (args.risk or policy is not None or inventory is not None
                 or args.format != "json")
-        plan = load_plan(args.plan, include_dependencies=args.dependencies or args.impact or risk,
-                         opentofu=args.opentofu, include_cloud_ids=inventory is not None)
-    except (PlanError, PolicyError, InventoryError) as error:
+        plan = load_plan(args.plan, include_dependencies=(args.dependencies or args.impact or risk
+                                               or args.graph is not None),
+                         opentofu=args.opentofu, include_cloud_ids=inventory is not None,
+                         graph_file=load_graph(args.graph) if args.graph is not None else None)
+    except (PlanError, PolicyError, InventoryError, GraphError) as error:
         print(f"AndesOps: {error}", file=sys.stderr)
         return 3
     report = analyze(plan, include_addresses=args.include_addresses, include_impact=args.impact,

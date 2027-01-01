@@ -115,6 +115,18 @@ flowchart LR
 Everything comes from files that you save. `andesops scan` does not run Terraform, call Azure or send
 data anywhere, and the same files always give the same review.
 
+### Find the dependencies that the plan leaves out
+
+The plan does not say what a resource uses through `locals` or a `dynamic` block. The graph of
+Terraform does:
+
+```bash
+terraform graph > graph.dot
+andesops scan --plan plan.json --graph graph.dot --format text --include-addresses
+```
+
+It is optional, and works [without an account](docs/dependency-graph.md#the-graph-of-terraform).
+
 ### See what your Terraform does not know
 
 Another team can use your database or your storage account without you knowing it. Save what exists in
