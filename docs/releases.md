@@ -33,7 +33,12 @@ workflow by its identity (trusted publishing), so no password or token is stored
 
 A stable release requires a separate decision and workflow change.
 
-## Installing a validated wheel
+## Installing
+
+`pip install andesops` installs the latest version from [PyPI](https://pypi.org/project/andesops/).
+In a pipeline, install an exact one, such as `andesops==0.1.0a9`.
+
+## Installing a validated wheel without PyPI
 
 Download the matching release asset and SHA256SUMS from the
 [releases page](https://github.com/AndesOps/andesops/releases).
