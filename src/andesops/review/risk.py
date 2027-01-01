@@ -5,15 +5,14 @@ from collections.abc import Callable, Iterator, Set
 from dataclasses import dataclass
 
 from andesops.review.impact import ImpactReport, SeedImpact
+from andesops.review.outside import Outside
 from andesops.review.reach import Reach
 from andesops.rules import entra
 from andesops.rules.azure import azapi, resource_types
 from andesops.rules.evidence import Signal
-from andesops.terraform.dependencies import resource_type
-from andesops.terraform.plan import Change, Plan
+from andesops.terraform.plan import DESTRUCTIVE, Change, Plan, kind_of
 
 LEVELS = ("high", "medium", "low")
-DESTRUCTIVE = frozenset({"delete", "replace-delete-first", "replace-create-first"})
 CREATE_AND_FORGET = frozenset({"create-then-forget", "forget-then-create"})
 FORGET = CREATE_AND_FORGET | {"forget"}
 NEW = CREATE_AND_FORGET | {"create"}
@@ -54,6 +53,7 @@ RECOMMENDATIONS = {
     "AO-AZURE-120": "Choose a moment when a short interruption is acceptable.",
     "AO-AZURE-121": "Allow only the sources, destinations and ports that are needed.",
     "AO-AZURE-122": "Read the current values in Azure, and prepare how to go back.",
+    "AO-AZURE-123": "Agree the change with the owners of those resources before applying.",
     "AO-ENTRA-001": "Use a role with less power, or make it available only on request.",
     "AO-ENTRA-002": "Grant a permission with less reach, and confirm who owns the application.",
     "AO-ENTRA-003": "Confirm who will sign in with less protection, and for how long.",
@@ -111,10 +111,6 @@ def _dependents(seed: SeedImpact | None, changes: dict[int, Change]) -> _Depende
         len(managed) - len(remaining))
 
 
-def _kind(change: Change) -> str:
-    return change.kind or resource_type(change.address)
-
-
 def _general(change: Change, dependents: _Dependents | None) -> Signal:
     """Rules for any provider: what happens and who depends on it."""
     known = None
@@ -123,7 +119,7 @@ def _general(change: Change, dependents: _Dependents | None) -> Signal:
         known = (f"{'at least ' if dependents.truncated else ''}{count} "
                  f"resource{'' if count == 1 else 's'} depend{'s' if count == 1 else ''} on it")
     # Azure keeps what azapi changed in a resource that it does not manage.
-    left_in_azure = change.operation == "delete" and _kind(change) in (azapi.UPDATE, azapi.ACTION)
+    left_in_azure = change.operation == "delete" and kind_of(change) in (azapi.UPDATE, azapi.ACTION)
     if change.operation in DESTRUCTIVE and not left_in_azure:
         action = "deleted" if change.operation == "delete" else "replaced"
         if known:
@@ -151,7 +147,7 @@ def _general(change: Change, dependents: _Dependents | None) -> Signal:
 
 def _azure(change: Change, targets: list[Change]) -> Iterator[Signal]:
     """Rules for known Azure types; targets are the resources that this one acts on."""
-    kind = _kind(change)
+    kind = kind_of(change)
     if not kind.startswith(("azurerm_", "azuread_")) or change.tags_only:
         return
     destructive = change.operation in DESTRUCTIVE
@@ -247,6 +243,7 @@ def _critical(
 def assess(
     plan: Plan, impact: ImpactReport, critical: Set[int] = frozenset(),
     adjust: Callable[[Change, Signal], Signal] = lambda change, signal: signal,
+    outside: Outside | None = None,
 ) -> RiskReport:
     """Assess every managed change, including those beyond the impact budgets."""
     changes = {change.index: change for change in plan.changes}
@@ -257,11 +254,11 @@ def assess(
     targets: dict[int, list[Change]] = defaultdict(list)
     for edge in graph.edges if graph is not None and not incomplete_graph else ():
         target = changes[edge.dependency_index]
-        kind = _kind(target)
+        kind = kind_of(target)
         if target.mode != "managed" or kind == resource_types.RESOURCE_GROUP:
             continue
         # A private endpoint acts on the service that it connects, not on its subnet.
-        if (kind == "azurerm_subnet" and _kind(changes[edge.dependent_index])
+        if (kind == "azurerm_subnet" and kind_of(changes[edge.dependent_index])
                 == "azurerm_private_endpoint"):
             continue
         targets[edge.dependent_index].append(target)
@@ -276,8 +273,10 @@ def assess(
         # A replacement says more than the restart that a new size needs.
         weakened = [item for item in change.weakened if not (
             item.rule_id == "AO-AZURE-120" and change.operation in DESTRUCTIVE)]
+        used = outside.signal(change) if outside is not None else None
         signals = [adjust(change, signal) for signal in (
-            _general(change, found), *weakened, *_azure(change, targets[change.index]))]
+            _general(change, found), *([used] if used else []), *weakened,
+            *_azure(change, targets[change.index]))]
         signals += list(_critical(
             change, seeds.get(change.index), signals, critical, changes, reach))
         # The sort is stable: at equal attention, a specific rule explains more.

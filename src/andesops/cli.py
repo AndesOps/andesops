@@ -9,6 +9,8 @@ from pathlib import Path
 
 from andesops.analysis import analyze
 from andesops.init import init
+from andesops.inventory.query import request
+from andesops.inventory.reader import InventoryError, load_inventory
 from andesops.output import markdown, text
 from andesops.policy import Policy, PolicyError, load_policy
 from andesops.rules.explain import explain, listing
@@ -39,6 +41,13 @@ def main(argv: list[str] | None = None) -> int:
     scan.add_argument("--opentofu", action="store_true",
                       help="The plan was made by OpenTofu, or by Terraform before 1.8, without "
                            "-target or -exclude; they do not record whether a plan is complete.")
+    scan.add_argument("--inventory", type=Path, action="append", metavar="FILE",
+                      help="What exists in Azure, saved with the request of andesops inventory; "
+                           "repeat it for each page. Implies --risk.")
+    saved = subcommands.add_parser(
+        "inventory", help="Write the request that asks Azure what uses your networks.")
+    saved.add_argument("--skip", type=int, default=0, metavar="N",
+                       help="Skip the first N resources, to ask for the next page.")
     about = subcommands.add_parser("explain", help="Say why a rule matters and what to check.")
     about.add_argument("rule", nargs="?", help="Such as AO-AZURE-101; without it, list them all.")
     first = subcommands.add_parser("init", help="Write the first policy from three questions.")
@@ -47,6 +56,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "init":
         return init(args.output, input)
+    if args.command == "inventory":
+        if args.skip < 0:
+            parser.error("--skip cannot be negative")
+        print(request(args.skip))
+        return 0
     if args.command == "explain":
         answer = listing() if args.rule is None else explain(args.rule)
         if answer is None:
@@ -62,14 +76,16 @@ def main(argv: list[str] | None = None) -> int:
             base = policy or Policy()
             stricter = "medium" if "medium" in (args.fail_on, base.fail_on) else "high"
             policy = replace(base, fail_on=stricter)
-        risk = args.risk or policy is not None or args.format != "json"
+        inventory = load_inventory(args.inventory) if args.inventory else None
+        risk = (args.risk or policy is not None or inventory is not None
+                or args.format != "json")
         plan = load_plan(args.plan, include_dependencies=args.dependencies or args.impact or risk,
-                         opentofu=args.opentofu)
-    except (PlanError, PolicyError) as error:
+                         opentofu=args.opentofu, include_cloud_ids=inventory is not None)
+    except (PlanError, PolicyError, InventoryError) as error:
         print(f"AndesOps: {error}", file=sys.stderr)
         return 3
     report = analyze(plan, include_addresses=args.include_addresses, include_impact=args.impact,
-                     include_risk=risk, policy=policy)
+                     include_risk=risk, policy=policy, inventory=inventory)
     blocked = args.fail_on_destructive and any(
         f["rule_id"] == "AO-CHANGE-001" for f in report["findings"])
     blocked = blocked or (policy is not None and report["policy"]["blocked"])

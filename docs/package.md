@@ -28,6 +28,7 @@ Plans can contain secrets. Do not commit or publish `tfplan` or `plan.json`.
 | Command | What it does |
 | --- | --- |
 | `andesops scan` | Reviews a plan |
+| `andesops inventory` | Writes the request that asks Azure what uses your networks. See the [guide](https://github.com/AndesOps/andesops/blob/main/docs/azure-inventory.md) |
 | `andesops explain AO-AZURE-101` | Says why a rule matters and what to check |
 | `andesops init` | Writes the policy of your team from three questions |
 

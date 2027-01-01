@@ -351,6 +351,17 @@ plan shows the request but not how things are now, so nobody can compare them.
 
 **Check:** Read the current values in Azure, and prepare how to go back.
 
+### AO-AZURE-123
+
+**Something outside this plan uses the network** · high
+
+A virtual network or a subnet is deleted or replaced, and Azure shows private endpoints, network
+interfaces, peered networks or other resources connected to it that this plan does not manage. They
+can belong to another team. They lose the connection, or Azure refuses the deletion halfway. It
+appears only with an [inventory of Azure](azure-inventory.md).
+
+**Check:** Agree the change with the owners of those resources before applying.
+
 ## Microsoft Entra ID: who can sign in
 
 ### AO-ENTRA-001

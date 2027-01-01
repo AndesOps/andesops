@@ -38,8 +38,7 @@ HIGH
 Opening SSH to the internet is even easier to miss: Terraform only says `1 to change`.
 
 > [!NOTE]
-> **Alpha.** It is tested on Linux and Windows with Terraform 1.5 to 1.17, without a cloud
-> provider. With Azure, it was tested with Terraform 1.10.5, azurerm 5.16.0 and a small network.
+> **Alpha.** It was tested with Terraform 1.10.5, azurerm 5.16.0 and a small Azure network.
 > Options and reports can change between versions.
 
 ## Try it
@@ -50,7 +49,7 @@ or a cloud account.
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install andesops
-curl -fsSLo plan.json https://raw.githubusercontent.com/AndesOps/andesops/v0.1.0-alpha.10/tests/fixtures/azurerm/rename.plan.json
+curl -fsSLo plan.json https://raw.githubusercontent.com/AndesOps/andesops/v0.1.0-alpha.9/tests/fixtures/azurerm/rename.plan.json
 andesops scan --plan plan.json --format text --include-addresses
 ```
 
@@ -81,6 +80,7 @@ explains each step. To check the download first, see [how to verify a release](d
 | **What deserves attention?** | Every change is high, medium or low, with the [rule](docs/rules.md) that decides it, the cause and what to check |
 | **What depends on it?** | References across modules, `count`, `for_each`, moved resources and the prior state in the plan |
 | **What does it mean in Azure?** | Lost data, open ports, public access, weaker encryption, shorter backups, smaller sizes and deleted protections. See the [coverage](docs/azure-coverage.md) |
+| **Who else uses this network?** | With a saved [inventory of Azure](docs/azure-inventory.md), the private endpoints, peered networks and other resources that are connected to it and your Terraform does not manage |
 | **Who can get in?** | Administrator roles, permissions of applications and weaker sign-in policies in Microsoft Entra ID, formerly Azure AD. See the [rules](docs/risk-assessment.md#microsoft-entra-id-rules) |
 | **Is it critical for us?** | A [policy file](docs/policy.md) says what must not fail, what is always blocked, how much each rule matters and which exceptions are accepted until a date |
 
@@ -103,14 +103,28 @@ flowchart LR
     B --> D[Rules]
     C --> D
     P[Team policy] --> D
+    I[Azure inventory<br>optional] --> D
     D --> E[Review]
     E --> F[Terminal]
     E --> G[Pull request]
     E --> H[Pipeline gate]
 ```
 
-Everything comes from the plan file. AndesOps does not run Terraform, call Azure or send data
-anywhere, and the same plan and policy always give the same review.
+Everything comes from files that you save. AndesOps does not run Terraform, call Azure or send data
+anywhere, and the same files always give the same review.
+
+### See what your Terraform does not know
+
+Another team can use your network without you knowing it. Ask Azure, and add the answer to the review:
+
+```bash
+andesops inventory > request.json
+az rest --method post --url "https://management.azure.com/providers/Microsoft.ResourceGraph/resources?api-version=2022-10-01" --body "@request.json" --output json > azure.json
+andesops scan --plan plan.json --inventory azure.json --format text --include-addresses
+```
+
+Each reason then says if it was seen in the plan or in Azure. The
+[guide](docs/azure-inventory.md) explains the permissions, the limits and the privacy.
 
 ## Use it in a pipeline
 
@@ -126,7 +140,7 @@ andesops scan --plan plan.json --policy andesops.toml
 | --- | --- |
 | 0 | The review finished, or the selected policy passed |
 | 2 | The selected policy blocks the plan, or the command is not valid |
-| 3 | The plan or the policy is invalid, incomplete or not supported |
+| 3 | The plan, the policy or the inventory is invalid, incomplete or not supported |
 
 - **GitHub Actions:** [`andesops-action`](https://github.com/AndesOps/andesops-action) writes
   the review as a comment in the pull request.

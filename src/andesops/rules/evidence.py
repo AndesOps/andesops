@@ -16,6 +16,8 @@ class Signal:
     # Its usual attention, and the team rule that changed it.
     adjusted_from: str = ""
     adjusted_by: str = ""
+    # Where it was seen: "plan" or "azure".
+    source: str = "plan"
 
 
 @dataclass(frozen=True, slots=True)

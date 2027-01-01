@@ -51,7 +51,8 @@ def render(report: dict[str, Any], *, title: str = "AndesOps", max_items: int = 
         lines += ["", f"### {ICONS[level]} {level.capitalize()}"]
         for item in items:
             lines += ["", f"**{code(name_of(item))}: {LABELS[item['operation']]}**", ""]
-            for label, text, rule in details(item):
+            for label, text, rule in details(
+                    item, sources="azure_inventory" in report, quote=code):
                 prefix = f"**{label}:** " if label else ""
                 lines.append(f"- {prefix}{text}{f' {code(rule)}' if rule else ''}")
     if hidden := len(risk["changes"]) - len(shown):

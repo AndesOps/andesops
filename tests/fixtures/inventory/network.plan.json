@@ -1,0 +1,141 @@
+{
+ "format_version": "1.2",
+ "terraform_version": "1.10.5",
+ "complete": true,
+ "errored": false,
+ "planned_values": {},
+ "resource_changes": [
+  {
+   "address": "azurerm_virtual_network.main",
+   "mode": "managed",
+   "type": "azurerm_virtual_network",
+   "name": "main",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "change": {
+    "actions": [
+     "delete"
+    ],
+    "before": {
+     "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app"
+    },
+    "after": null,
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "azurerm_subnet.app",
+   "mode": "managed",
+   "type": "azurerm_subnet",
+   "name": "app",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "change": {
+    "actions": [
+     "delete"
+    ],
+    "before": {
+     "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app/subnets/app"
+    },
+    "after": null,
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "azurerm_subnet.data",
+   "mode": "managed",
+   "type": "azurerm_subnet",
+   "name": "data",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "change": {
+    "actions": [
+     "delete"
+    ],
+    "before": {
+     "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app/subnets/data"
+    },
+    "after": null,
+    "after_unknown": {}
+   }
+  },
+  {
+   "address": "azurerm_network_interface.web",
+   "mode": "managed",
+   "type": "azurerm_network_interface",
+   "name": "web",
+   "provider_name": "registry.terraform.io/hashicorp/azurerm",
+   "change": {
+    "actions": [
+     "no-op"
+    ],
+    "before": {
+     "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/nic-web"
+    },
+    "after": {
+     "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/nic-web"
+    },
+    "after_unknown": {}
+   }
+  }
+ ],
+ "prior_state": {
+  "format_version": "1.0",
+  "values": {
+   "root_module": {
+    "resources": [
+     {
+      "address": "azurerm_virtual_network.main",
+      "mode": "managed",
+      "type": "azurerm_virtual_network",
+      "name": "main",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "values": {
+       "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app"
+      },
+      "depends_on": []
+     },
+     {
+      "address": "azurerm_subnet.app",
+      "mode": "managed",
+      "type": "azurerm_subnet",
+      "name": "app",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "values": {
+       "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app/subnets/app"
+      },
+      "depends_on": [
+       "azurerm_virtual_network.main"
+      ]
+     },
+     {
+      "address": "azurerm_subnet.data",
+      "mode": "managed",
+      "type": "azurerm_subnet",
+      "name": "data",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "values": {
+       "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app/subnets/data"
+      },
+      "depends_on": [
+       "azurerm_virtual_network.main"
+      ]
+     },
+     {
+      "address": "azurerm_network_interface.web",
+      "mode": "managed",
+      "type": "azurerm_network_interface",
+      "name": "web",
+      "provider_name": "registry.terraform.io/hashicorp/azurerm",
+      "values": {
+       "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/nic-web"
+      },
+      "depends_on": [
+       "azurerm_subnet.app"
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "configuration": {
+  "root_module": {}
+ }
+}

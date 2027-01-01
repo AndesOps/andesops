@@ -98,6 +98,19 @@ jobs:
           }
           Get-Content review.text
           if (-not (Select-String -Quiet "terraform_data.example" review.text)) { exit 1 }
+      # Both files pass through PowerShell, which changes their encoding.
+      - name: Use an inventory in Windows PowerShell
+        shell: powershell
+        run: |
+          andesops inventory > request.json
+          if ($LASTEXITCODE) { exit 1 }
+          if (-not (Get-Content -Raw request.json | ConvertFrom-Json).query) { exit 1 }
+          $samples = "tests\fixtures\inventory"
+          Get-Content "$samples\azure.json" > azure.json
+          andesops scan --plan "$samples\network.plan.json" --inventory azure.json --format text --include-addresses > review.text
+          if ($LASTEXITCODE) { exit 1 }
+          Get-Content review.text
+          if (-not (Select-String -Quiet "private endpoint payments/pe-sql" review.text)) { exit 1 }
 
   schema:
     name: Provider attributes
