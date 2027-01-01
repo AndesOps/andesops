@@ -4,8 +4,8 @@ from collections import Counter, defaultdict
 from collections.abc import Callable, Iterator, Set
 from dataclasses import dataclass
 
+from andesops.review.connections import CloudReview
 from andesops.review.impact import ImpactReport, SeedImpact
-from andesops.review.outside import Outside
 from andesops.review.reach import Reach
 from andesops.rules import entra
 from andesops.rules.azure import azapi, resource_types
@@ -54,6 +54,7 @@ RECOMMENDATIONS = {
     "AO-AZURE-121": "Allow only the sources, destinations and ports that are needed.",
     "AO-AZURE-122": "Read the current values in Azure, and prepare how to go back.",
     "AO-AZURE-123": "Agree the change with the owners of those resources before applying.",
+    "AO-AZURE-124": "Confirm that nobody needs what is inside, or move it out first.",
     "AO-ENTRA-001": "Use a role with less power, or make it available only on request.",
     "AO-ENTRA-002": "Grant a permission with less reach, and confirm who owns the application.",
     "AO-ENTRA-003": "Confirm who will sign in with less protection, and for how long.",
@@ -243,7 +244,7 @@ def _critical(
 def assess(
     plan: Plan, impact: ImpactReport, critical: Set[int] = frozenset(),
     adjust: Callable[[Change, Signal], Signal] = lambda change, signal: signal,
-    outside: Outside | None = None,
+    cloud: CloudReview | None = None,
 ) -> RiskReport:
     """Assess every managed change, including those beyond the impact budgets."""
     changes = {change.index: change for change in plan.changes}
@@ -273,9 +274,9 @@ def assess(
         # A replacement says more than the restart that a new size needs.
         weakened = [item for item in change.weakened if not (
             item.rule_id == "AO-AZURE-120" and change.operation in DESTRUCTIVE)]
-        used = outside.signal(change) if outside is not None else None
         signals = [adjust(change, signal) for signal in (
-            _general(change, found), *([used] if used else []), *weakened,
+            _general(change, found), *(cloud.signals(change) if cloud else ()),
+            *weakened,
             *_azure(change, targets[change.index]))]
         signals += list(_critical(
             change, seeds.get(change.index), signals, critical, changes, reach))

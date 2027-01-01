@@ -1,8 +1,9 @@
 # Changelog
 
 ## 0.1.0a10 (alpha)
-- Show what uses a network in Azure and is not in the plan, with `andesops inventory` and
-  `--inventory`. AndesOps still does not connect to Azure. New rule `AO-AZURE-123`.
+- Show who uses, in Azure, what the plan deletes or replaces, and what is inside it, with
+  `andesops inventory --save` and `--inventory`. It works for every type of resource. New rules
+  `AO-AZURE-123` and `AO-AZURE-124`. `andesops scan` still works offline.
 - Say where each reason was seen, in the plan or in Azure, when an inventory is used.
 - Fix the Markdown review on Windows, which stopped when its output was saved in a file.
 - Read a policy that a Windows editor saved with a byte order mark.

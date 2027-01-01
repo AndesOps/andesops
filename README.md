@@ -39,7 +39,8 @@ Opening SSH to the internet is even easier to miss: Terraform only says `1 to ch
 
 > [!NOTE]
 > **Alpha.** It is tested on Linux and Windows with Terraform 1.5 to 1.17, without a cloud
-> provider. With Azure, it was tested with Terraform 1.10.5, azurerm 5.16.0 and small networks.
+> provider. With Azure, it was tested with Terraform 1.10.5, azurerm 5.16.0 and
+> a small group of free resources.
 > Options and reports can change between versions.
 
 ## Try it
@@ -81,7 +82,7 @@ explains each step. To check the download first, see [how to verify a release](d
 | **What deserves attention?** | Every change is high, medium or low, with the [rule](docs/rules.md) that decides it, the cause and what to check |
 | **What depends on it?** | References across modules, `count`, `for_each`, moved resources and the prior state in the plan |
 | **What does it mean in Azure?** | Lost data, open ports, public access, weaker encryption, shorter backups, smaller sizes and deleted protections. See the [coverage](docs/azure-coverage.md) |
-| **Who else uses this network?** | With a saved [inventory of Azure](docs/azure-inventory.md), the private endpoints, peered networks and other resources that are connected to it and your Terraform does not manage |
+| **Who else uses it in Azure?** | With a saved [inventory](docs/azure-inventory.md), the machines, applications, private endpoints and other resources that use what you delete and your Terraform does not show |
 | **Who can get in?** | Administrator roles, permissions of applications and weaker sign-in policies in Microsoft Entra ID, formerly Azure AD. See the [rules](docs/risk-assessment.md#microsoft-entra-id-rules) |
 | **Is it critical for us?** | A [policy file](docs/policy.md) says what must not fail, what is always blocked, how much each rule matters and which exceptions are accepted until a date |
 
@@ -111,21 +112,21 @@ flowchart LR
     E --> H[Pipeline gate]
 ```
 
-Everything comes from files that you save. AndesOps does not run Terraform, call Azure or send data
-anywhere, and the same files always give the same review.
+Everything comes from files that you save. `andesops scan` does not run Terraform, call Azure or send
+data anywhere, and the same files always give the same review.
 
 ### See what your Terraform does not know
 
-Another team can use your network without you knowing it. Ask Azure, and add the answer to the review:
+Another team can use your database or your storage account without you knowing it. Save what exists in
+Azure, and add it to the review:
 
 ```bash
-andesops inventory > request.json
-az rest --method post --url "https://management.azure.com/providers/Microsoft.ResourceGraph/resources?api-version=2022-10-01" --body "@request.json" --output json > azure.json
+andesops inventory --save azure.json
 andesops scan --plan plan.json --inventory azure.json --format text --include-addresses
 ```
 
-Each reason then says if it was seen in the plan or in Azure. The
-[guide](docs/azure-inventory.md) explains the permissions, the limits and the privacy.
+The first command uses your own session of the Azure CLI, and only reads. The [guide](docs/azure-inventory.md)
+explains the permissions, the privacy and **which connections Azure does not know**.
 
 ## Use it in a pipeline
 
