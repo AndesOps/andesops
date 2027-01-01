@@ -115,6 +115,8 @@ anywhere, and the same plan and policy always give the same review.
 
 It is advisory by default. To stop a pipeline, choose a level, a policy or both:
 
+`andesops init` writes the first one from three questions. Then use it:
+
 ```bash
 andesops scan --plan plan.json --fail-on high
 andesops scan --plan plan.json --policy andesops.toml

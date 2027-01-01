@@ -3,6 +3,13 @@
 `andesops scan --plan plan.json --policy andesops.toml` applies the rules of a team. See the
 [example](../examples/andesops.toml).
 
+To write the first one, answer three questions: what must not fail, whether a pipeline can delete
+data, and when it must stop. An existing file is never changed:
+
+```bash
+andesops init
+```
+
 | Key | Meaning |
 | --- | --- |
 | `version` | Required, always `1` |

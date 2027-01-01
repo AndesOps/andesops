@@ -9,6 +9,7 @@ from pathlib import Path
 from andesops import markdown, text
 from andesops.analysis import analyze
 from andesops.explain import explain, listing
+from andesops.init import init
 from andesops.plan import PlanError, load_plan
 from andesops.policy import Policy, PolicyError, load_policy
 
@@ -39,7 +40,12 @@ def main(argv: list[str] | None = None) -> int:
                            "OpenTofu does not record whether a plan is complete.")
     about = subcommands.add_parser("explain", help="Say why a rule matters and what to check.")
     about.add_argument("rule", nargs="?", help="Such as AO-AZURE-101; without it, list them all.")
+    first = subcommands.add_parser("init", help="Write the first policy from three questions.")
+    first.add_argument("--output", type=Path, default=Path("andesops.toml"),
+                       help="File to create; an existing one is never changed.")
     args = parser.parse_args(argv)
+    if args.command == "init":
+        return init(args.output, input)
     if args.command == "explain":
         answer = listing() if args.rule is None else explain(args.rule)
         if answer is None:
