@@ -1,7 +1,7 @@
 # AndesOps
 
 AndesOps reads a Terraform plan and tells you **what changes, what depends on it and what to
-check** before you approve it. It works offline, without cloud credentials, and sends nothing.
+check** before you approve it. Reviews work offline, without cloud credentials, and send nothing.
 
 Renaming a virtual network looks like a one-word change. This is part of what AndesOps says:
 
@@ -28,7 +28,7 @@ Plans can contain secrets. Do not commit or publish `tfplan` or `plan.json`.
 | Command | What it does |
 | --- | --- |
 | `andesops scan` | Reviews a plan |
-| `andesops inventory` | Writes the request that asks Azure what uses your networks. See the [guide](https://github.com/AndesOps/andesops/blob/main/docs/azure-inventory.md) |
+| `andesops inventory` | Saves what exists in Azure, to show who uses what you delete. See the [guide](https://github.com/AndesOps/andesops/blob/main/docs/azure-inventory.md) |
 | `andesops explain AO-AZURE-101` | Says why a rule matters and what to check |
 | `andesops init` | Writes the policy of your team from three questions |
 

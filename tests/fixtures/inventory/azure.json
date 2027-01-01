@@ -7,7 +7,10 @@
    "links": [
     "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app"
    ],
-   "part_of": ""
+   "part_of": "",
+   "hosts": null,
+   "principals": null,
+   "scope": ""
   },
   {
    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/nic-web",
@@ -15,7 +18,10 @@
    "links": [
     "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app/subnets/app"
    ],
-   "part_of": ""
+   "part_of": "",
+   "hosts": null,
+   "principals": null,
+   "scope": ""
   },
   {
    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkSecurityGroups/nsg-app",
@@ -23,7 +29,10 @@
    "links": [
     "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app/subnets/app"
    ],
-   "part_of": ""
+   "part_of": "",
+   "hosts": null,
+   "principals": null,
+   "scope": ""
   },
   {
    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app",
@@ -33,7 +42,10 @@
     "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app/subnets/data",
     "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/hub/providers/Microsoft.Network/virtualNetworks/vnet-hub"
    ],
-   "part_of": ""
+   "part_of": "",
+   "hosts": null,
+   "principals": null,
+   "scope": ""
   },
   {
    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/payments/providers/Microsoft.Network/networkInterfaces/nic-worker",
@@ -41,7 +53,10 @@
    "links": [
     "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app/subnets/app"
    ],
-   "part_of": ""
+   "part_of": "",
+   "hosts": null,
+   "principals": null,
+   "scope": ""
   },
   {
    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/payments/providers/Microsoft.Network/networkInterfaces/pe-sql.nic",
@@ -49,7 +64,10 @@
    "links": [
     "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app/subnets/data"
    ],
-   "part_of": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/payments/providers/Microsoft.Network/privateEndpoints/pe-sql"
+   "part_of": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/payments/providers/Microsoft.Network/privateEndpoints/pe-sql",
+   "hosts": null,
+   "principals": null,
+   "scope": ""
   },
   {
    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/payments/providers/Microsoft.Network/privateEndpoints/pe-sql",
@@ -57,7 +75,10 @@
    "links": [
     "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app/subnets/data"
    ],
-   "part_of": ""
+   "part_of": "",
+   "hosts": null,
+   "principals": null,
+   "scope": ""
   },
   {
    "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/payments/providers/Microsoft.Web/sites/orders",
@@ -65,7 +86,10 @@
    "links": [
     "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app/subnets/app"
    ],
-   "part_of": ""
+   "part_of": "",
+   "hosts": null,
+   "principals": null,
+   "scope": ""
   },
   {
    "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/hub/providers/Microsoft.Network/virtualNetworks/vnet-hub",
@@ -74,7 +98,10 @@
     "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/hub/providers/Microsoft.Network/virtualNetworks/vnet-hub/subnets/gateway",
     "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app"
    ],
-   "part_of": ""
+   "part_of": "",
+   "hosts": null,
+   "principals": null,
+   "scope": ""
   }
  ],
  "facets": [],

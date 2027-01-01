@@ -35,6 +35,8 @@ MAX_ITEMS = 50
 # A summary helps when there is more to read than what fits on a screen.
 SUMMARY_FROM, SUMMARY_SIZE = 6, 3
 MAX_NAMES = 5
+EVIDENCE = {"reference": "", "inside": "", "address": " (by its address)",
+            "role": " (by a role)"}
 SOURCES = {"plan": "Seen in the plan", "azure": "Seen in Azure"}
 
 
@@ -52,10 +54,17 @@ def details(
     """Explain one change as (label, text, rule); label and rule can be empty."""
     lines = [(SOURCES[signal["source"]] if sources else "", signal["reason"], signal["rule_id"])
              for signal in item["signals"]]
-    if users := item.get("used_in_azure_by"):
-        names = ", ".join(f"{user['kind']} {quote(user['name'])}" for user in users[:MAX_NAMES])
-        hidden = len(users) - MAX_NAMES
-        lines.append(("Used by", names + (f" and {hidden} more" if hidden > 0 else ""), ""))
+    for key, label in (("used_by", "Used by"), ("contains", "Contains"),
+                       ("uses", "Also connected to")):
+        found = item.get("azure", {}).get(key, {"count": 0})
+        if "resources" in found and found["count"]:
+            names = ", ".join(f"{one['kind']} {quote(one['name'])}{EVIDENCE[one['evidence']]}"
+                              for one in found["resources"][:MAX_NAMES])
+            hidden = found["count"] - MAX_NAMES
+            lines.append((label, names + (f" and {hidden} more" if hidden > 0 else ""), ""))
+        elif key == "uses" and found["count"]:
+            # The reasons above already count the others.
+            lines.append((label, found["summary"], ""))
     reason = item["action_reason"]
     if reason == "replace_because_cannot_update" and item["replacement_attributes"]:
         attributes = ", ".join(item["replacement_attributes"])
@@ -109,9 +118,9 @@ def notes(report: dict[str, Any]) -> list[str]:
             f"Note: {count_of(unresolved, 'new resource')} may have dependencies that could not be "
             "followed, because they go through locals.")
     if inventory := report.get("azure_inventory"):
-        if missing := len(inventory["missing_networks"]):
-            what = ("1 network or subnet that changes is" if missing == 1
-                    else f"{missing} networks or subnets that change are")
+        if missing := len(inventory["missing_resources"]):
+            what = (f"{count_of(missing, 'resource')} that the plan deletes or replaces "
+                    f"{'is' if missing == 1 else 'are'}")
             result.append(f"Note: {what} not in the Azure inventory, so what uses "
                           f"{'it' if missing == 1 else 'them'} there is unknown.")
         result.append("Note: the Azure inventory has only what the account that saved it can "

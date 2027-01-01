@@ -12,12 +12,20 @@ from andesops.policy import (
     evaluate,
     unmatched_critical,
 )
+from andesops.review.connections import MAX_LISTED, Connected, counted, review_cloud
 from andesops.review.impact import build_impact
-from andesops.review.outside import find_outside
 from andesops.review.risk import RECOMMENDATIONS, assess
 from andesops.terraform.plan import DESTRUCTIVE, Plan
 
 MANAGEMENT = frozenset({"forget", "create-then-forget", "forget-then-create"})
+
+
+def _connected(items: tuple[Connected, ...], names: bool) -> dict[str, Any]:
+    result: dict[str, Any] = {"count": len(items), "summary": counted(items)}
+    if names:
+        result["resources"] = [{"kind": item.label, "name": item.name, "evidence": item.evidence}
+                               for item in items[:MAX_LISTED]]
+    return result
 
 
 def analyze(
@@ -45,7 +53,7 @@ def analyze(
             finding["address"] = change.address
         findings.append(finding)
     limitations = [
-        ("Azure is compared only for the networks that the plan deletes or replaces."
+        ("Azure is compared only for the resources that the plan deletes or replaces."
          if inventory is not None else "No dependency or live infrastructure analysis."
          if plan.dependency_graph is None else "No live infrastructure analysis."),
         "No outage prediction or infrastructure safety certification.",
@@ -128,9 +136,9 @@ def analyze(
     impact = build_impact(plan) if include_impact or include_risk else None
     if include_risk and impact is not None:
         critical = critical_resources(policy, plan) if policy is not None else {}
-        outside = find_outside(plan, inventory) if inventory is not None else None
-        risk = (assess(plan, impact, critical.keys(), partial(adjusted, policy), outside=outside)
-                if policy is not None else assess(plan, impact, outside=outside))
+        cloud = review_cloud(plan, impact, inventory) if inventory is not None else None
+        risk = (assess(plan, impact, critical.keys(), partial(adjusted, policy), cloud=cloud)
+                if policy is not None else assess(plan, impact, cloud=cloud))
         by_index = {change.index: change for change in plan.changes}
         items: list[dict[str, Any]] = []
         for assessment in risk.assessments:
@@ -162,9 +170,13 @@ def analyze(
             }
             if include_addresses:
                 item_entry["address"] = by_index[assessment.resource_index].address
-                if outside is not None and (users := outside.users.get(assessment.resource_index)):
-                    item_entry["used_in_azure_by"] = [
-                        {"kind": user.label, "name": user.name} for user in users]
+            if cloud is not None and assessment.resource_index in cloud.found:
+                found = cloud.found[assessment.resource_index]
+                item_entry["azure"] = {
+                    "used_by": _connected(found.users, include_addresses),
+                    "contains": _connected(found.inside, include_addresses),
+                    "uses": _connected(found.uses, include_addresses),
+                }
             items.append(item_entry)
         report["risk_assessment"] = {
             "schema_version": "0.2",
@@ -180,16 +192,16 @@ def analyze(
                 "Low attention does not mean that a change is safe.",
             ],
         }
-        if outside is not None and inventory is not None:
+        if cloud is not None and inventory is not None:
             report["azure_inventory"] = {
                 "schema_version": "0.1",
                 "resource_count": len(inventory.resources),
-                "compared_networks": len(outside.users),
-                "missing_networks": list(outside.missing),
+                "compared_resources": len(cloud.found),
+                "missing_resources": list(cloud.missing),
                 "limitations": [
                     "It has only what the account that saved it can read, at that moment.",
-                    "It shows what is connected to a network, not which applications use it.",
-                    "An address written in the settings of an application is not a connection.",
+                    "A connection is a reference, an address of Azure or a role of an identity.",
+                    "Azure does not know passwords or addresses that an application keeps inside.",
                 ],
             }
         if policy is not None:
