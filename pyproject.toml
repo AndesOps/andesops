@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "andesops"
-version = "0.1.0a8"
+version = "0.1.0a9"
 description = "Infrastructure change intelligence for Terraform plans"
 # The page of the package; the links of the README work only in GitHub.
 readme = "docs/package.md"
