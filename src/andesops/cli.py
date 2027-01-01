@@ -37,8 +37,8 @@ def main(argv: list[str] | None = None) -> int:
     scan.add_argument("--policy", type=Path,
                       help="TOML file with what is critical and what blocks; implies --risk.")
     scan.add_argument("--opentofu", action="store_true",
-                      help="The plan was made by OpenTofu without -target or -exclude; "
-                           "OpenTofu does not record whether a plan is complete.")
+                      help="The plan was made by OpenTofu, or by Terraform before 1.8, without "
+                           "-target or -exclude; they do not record whether a plan is complete.")
     about = subcommands.add_parser("explain", help="Say why a rule matters and what to check.")
     about.add_argument("rule", nargs="?", help="Such as AO-AZURE-101; without it, list them all.")
     first = subcommands.add_parser("init", help="Write the first policy from three questions.")
