@@ -36,7 +36,9 @@ MAX_ITEMS = 50
 SUMMARY_FROM, SUMMARY_SIZE = 6, 3
 MAX_NAMES = 5
 EVIDENCE = {"reference": "", "inside": "", "address": " (by its address)",
-            "role": " (by a role)"}
+            "role": " (by a role)", "container": " (by a role on what contains it)",
+            "group": " (by a role on its resource group)",
+            "subscription": " (by a role on its subscription)"}
 SOURCES = {"plan": "Seen in the plan", "azure": "Seen in Azure"}
 
 
@@ -55,14 +57,14 @@ def details(
     lines = [(SOURCES[signal["source"]] if sources else "", signal["reason"], signal["rule_id"])
              for signal in item["signals"]]
     for key, label in (("used_by", "Used by"), ("contains", "Contains"),
-                       ("uses", "Also connected to")):
+                       ("uses", "Also connected to"), ("reachable_by", "Could also use it")):
         found = item.get("azure", {}).get(key, {"count": 0})
         if "resources" in found and found["count"]:
             names = ", ".join(f"{one['kind']} {quote(one['name'])}{EVIDENCE[one['evidence']]}"
                               for one in found["resources"][:MAX_NAMES])
             hidden = found["count"] - MAX_NAMES
             lines.append((label, names + (f" and {hidden} more" if hidden > 0 else ""), ""))
-        elif key == "uses" and found["count"]:
+        elif key in ("uses", "reachable_by") and found["count"]:
             # The reasons above already count the others.
             lines.append((label, found["summary"], ""))
     reason = item["action_reason"]

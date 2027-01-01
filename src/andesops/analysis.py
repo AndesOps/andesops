@@ -176,6 +176,7 @@ def analyze(
                     "used_by": _connected(found.users, include_addresses),
                     "contains": _connected(found.inside, include_addresses),
                     "uses": _connected(found.uses, include_addresses),
+                    "reachable_by": _connected(found.reach, include_addresses),
                 }
             items.append(item_entry)
         report["risk_assessment"] = {
