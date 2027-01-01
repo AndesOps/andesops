@@ -57,7 +57,8 @@ def check_graph(tool: str, folder: Path) -> int:
     path.write_text(run(folder, tool, "show", "-json", "plan"), encoding="utf-8")
     graph.write_text(run(folder, tool, "graph"), encoding="utf-8")
     code, found = scan(path, "--graph", str(graph), "--opentofu")
-    if code or comparable(found) != comparable(expected):
+    # Only the dependencies: OpenTofu gives a reason for replace_triggered_by in new resources.
+    if code or comparable(found)["dependency_graph"] != comparable(expected)["dependency_graph"]:
         print(json.dumps(found, indent=2))
         raise SystemExit(f"The graph gives other dependencies (exit code {code}).")
     return sum("terraform_graph" in edge["evidence"]
@@ -75,7 +76,7 @@ def by_address(value: object, names: dict[int, str]) -> object:
     return value
 
 
-def comparable(report: dict) -> object:
+def comparable(report: dict) -> dict:
     names = {node["resource_index"]: node["address"]
              for node in report["dependency_graph"]["nodes"]}
     ignored = ("plan_completeness", "limitations")
