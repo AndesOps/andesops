@@ -38,8 +38,7 @@ HIGH
 Opening SSH to the internet is even easier to miss: Terraform only says `1 to change`.
 
 > [!NOTE]
-> **Alpha.** It is tested on Linux and Windows with Terraform 1.5 to 1.17, without a cloud
-> provider. With Azure, it was tested with Terraform 1.10.5, azurerm 5.16.0 and a small network.
+> **Alpha.** It was tested with Terraform 1.10.5, azurerm 5.16.0 and a small Azure network.
 > Options and reports can change between versions.
 
 ## Try it
@@ -50,7 +49,7 @@ or a cloud account.
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install andesops
-curl -fsSLo plan.json https://raw.githubusercontent.com/AndesOps/andesops/v0.1.0-alpha.10/tests/fixtures/azurerm/rename.plan.json
+curl -fsSLo plan.json https://raw.githubusercontent.com/AndesOps/andesops/v0.1.0-alpha.9/tests/fixtures/azurerm/rename.plan.json
 andesops scan --plan plan.json --format text --include-addresses
 ```
 

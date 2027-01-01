@@ -1,7 +1,7 @@
 # Packaging and prereleases
 
 AndesOps is a Python 3.12+ package with no runtime dependencies. Python
-package version `0.1.0a10` corresponds to Git tag `v0.1.0-alpha.10`. The alpha
+package version `0.1.0a9` corresponds to Git tag `v0.1.0-alpha.9`. The alpha
 indicates incomplete integration validation; it is not ready for production safety
 decisions.
 
@@ -36,7 +36,7 @@ A stable release requires a separate decision and workflow change.
 ## Installing
 
 `pip install andesops` installs the latest version from [PyPI](https://pypi.org/project/andesops/).
-In a pipeline, install an exact one, such as `andesops==0.1.0a10`.
+In a pipeline, install an exact one, such as `andesops==0.1.0a9`.
 
 ## Installing a validated wheel without PyPI
 
@@ -48,7 +48,7 @@ On Linux verify `sha256sum -c SHA256SUMS` in the download directory; on macOS us
 ```sh
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install --no-index --no-deps ./andesops-0.1.0a10-py3-none-any.whl
+python -m pip install --no-index --no-deps ./andesops-0.1.0a9-py3-none-any.whl
 andesops scan --plan plan.json --impact
 ```
 
