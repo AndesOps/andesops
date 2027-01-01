@@ -73,8 +73,10 @@ AZURE = [
     row(f"{DATABASE}{ROLE}1", principals=[OF_VM], scope=DATABASE),
     row(f"{VAULT}{ROLE}2", principals=[OF_IDENTITY], scope=VAULT),
     row(f"{VAULT}{ROLE}3", principals=[OF_PERSON], scope=VAULT),
-    row(f"{SUBSCRIPTION}{ROLE}4", principals=[OF_VM], scope=SUBSCRIPTION),
 ]
+
+# The machine has a role on the whole subscription too.
+EVERYWHERE = [*AZURE, row(f"{SUBSCRIPTION}{ROLE}4", principals=[OF_VM], scope=SUBSCRIPTION)]
 
 
 class Scanner(unittest.TestCase):
@@ -98,7 +100,8 @@ class ConnectionTests(Scanner):
         """The names in each group for the first change."""
         report = json.loads(self.scan(list(changes), "--include-addresses", **options)[1])
         item = min(report["risk_assessment"]["changes"], key=lambda one: one["resource_index"])
-        return {key: {one["name"] + {"address": " @", "role": " role"}.get(one["evidence"], "")
+        return {key: {one["name"] + {"address": " @", "role": " role", "reference": "", "inside": ""}.get(
+            one["evidence"], f" {one['evidence']}")
                       for one in found["resources"]}
                 for key, found in item["azure"].items() if found["count"]}
 
@@ -141,6 +144,50 @@ class ConnectionTests(Scanner):
         """A person with a role is not a resource."""
         self.assertEqual(self.azure(change("azurerm_key_vault.x", VAULT)),
                          {"used_by": {"web/app-shop role", "web/id-shop role"}})
+
+    def test_a_role_on_what_contains_it(self):
+        """It could use the vault or not, so it is only information."""
+        other = arm("ops", "Microsoft.Automation/automationAccounts", "jobs")
+        group = f"{SUBSCRIPTION}/resourceGroups/data"
+        vault, database = (change("azurerm_key_vault.x", VAULT),
+                           change("azurerm_mssql_database.x", DATABASE))
+
+        def found(scope, item):
+            azure = [*AZURE, row(other, principals=["00000009-0000"]), row(
+                f"{scope}{ROLE}9", principals=["00000009-0000"], scope=scope)]
+            self.assertEqual(self.rules(item, azure=azure), self.rules(item, azure=AZURE))
+            return self.azure(item, azure=azure).get("reachable_by")
+
+        self.assertEqual(found(SUBSCRIPTION, vault), {"ops/jobs subscription"})
+        self.assertEqual(found(group, vault), {"ops/jobs group"})
+        self.assertEqual(found(SERVER, database), {"ops/jobs container"})
+        # Not a group with a similar name, another resource or the same one, which is a use.
+        for scope in (group[:-1], f"{group}s", STORAGE, VAULT):
+            self.assertIsNone(found(scope, vault))
+
+    def test_a_closer_role_counts_once(self):
+        """The machine has a role on the database and another on the subscription."""
+        self.assertEqual(self.azure(change("azurerm_mssql_database.x", DATABASE), azure=EVERYWHERE),
+                         {"used_by": {"shop/vm-shop role"}})
+        self.assertEqual(self.azure(change("azurerm_key_vault.x", VAULT), azure=EVERYWHERE)
+                         ["reachable_by"], {"shop/vm-shop subscription"})
+        group = f"{SUBSCRIPTION}/resourceGroups/data"
+        azure = [*EVERYWHERE, row(f"{group}{ROLE}9", principals=[OF_VM], scope=group)]
+        self.assertEqual(self.azure(change("azurerm_key_vault.x", VAULT), azure=azure)
+                         ["reachable_by"], {"shop/vm-shop group"})
+        # What the plan deletes too will not use anything.
+        self.assertNotIn("reachable_by", self.azure(
+            change("azurerm_key_vault.x", VAULT), change("azurerm_linux_virtual_machine.x", VM),
+            azure=EVERYWHERE))
+
+    def test_who_could_use_it_in_the_review(self):
+        vault = [change("azurerm_key_vault.x", VAULT)]
+        self.assertIn("Could also use it: virtual machine shop/vm-shop (by a role on its "
+                      "subscription)", self.scan(
+                          vault, "--format=text", "--include-addresses", azure=EVERYWHERE)[1])
+        hidden = self.scan(vault, "--format=text", azure=EVERYWHERE)[1]
+        self.assertIn("Could also use it: 1 virtual machine", hidden)
+        self.assertNotIn("vm-shop", hidden)
 
     def test_other_resources_in_use(self):
         for address, identifier, user in (

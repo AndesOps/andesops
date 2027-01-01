@@ -55,13 +55,17 @@ AndesOps ends with code 3, because a partial answer could hide who uses a resour
 | `(by its address)` | One has the address of the other in its settings of Azure | The diagnostics of a machine in `account.blob.core.windows.net` |
 | `(by a role)` | The identity of one has a role on the other | A machine that reads a database with its managed identity |
 
-The review separates three things:
+The review separates four things:
 
 | Line | Meaning | Attention |
 | --- | --- | --- |
 | **Used by** | They need what disappears | [`AO-AZURE-123`](rules.md#ao-azure-123), high |
 | **Contains** | They disappear with it | [`AO-AZURE-124`](rules.md#ao-azure-124), high |
 | **Also connected to** | What it used stays without it, such as the disk of a deleted machine | Only information |
+| **Could also use it** | Their identity has a role on its resource group, its subscription or what contains it | Only information |
+
+A role on a whole resource group gives access to everything inside, but does not say what is really
+used. So it never changes the attention, and it helps to know whom to ask.
 
 What the plan already connects, or deletes too, is not repeated. When an inventory is used, each reason
 says if it was **seen in the plan** or **seen in Azure**.
@@ -87,7 +91,8 @@ Other limits:
 - It is a picture of one moment. Save it again before an important review.
 - A resource that the account cannot read is not there. If what you delete is not in the inventory,
   the review says that its use is unknown.
-- A role on a whole resource group or subscription does not count as a use of each resource inside.
+- Roles of a management group are not followed, and the review does not say which role it is: it can be
+  one that does not reach that type of resource.
 - Backups, and parts that are not separate resources, such as a secret or a blob container, are not
   listed.
 - A new resource can take some minutes to appear.

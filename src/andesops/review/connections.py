@@ -24,7 +24,8 @@ class Connected:
     label: str
     # The resource group and the name, such as payments/orders.
     name: str
-    # How it is known: "reference", "address", "role" or "inside".
+    # How it is known: "reference", "address", "role", "inside", or where a role from above
+    # applies: "container", "group" or "subscription".
     evidence: str
 
 
@@ -36,6 +37,8 @@ class Connections:
     inside: tuple[Connected, ...] = ()
     # What the resource itself uses, which stays without it.
     uses: tuple[Connected, ...] = ()
+    # Identities with a role on what contains it. They could use it, or never touch it.
+    reach: tuple[Connected, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,6 +180,16 @@ class _Cloud:
         for _, index in self.roles.within(target):
             yield index, "role"
 
+    def from_above(self, target: str) -> Iterator[tuple[int, str]]:
+        """Identities with a role on what contains the target, the closest role first."""
+        for name in _ancestors(target):
+            level = {2: "subscription", 4: "group"}.get(name.count("/"), "container")
+            low = bisect_left(self.roles.pairs, name, key=lambda pair: pair[0])
+            for scope, index in self.roles.pairs[low:]:
+                if scope != name:
+                    break
+                yield index, level
+
     def hidden_peers(self, target: str) -> Iterator[str]:
         """Peered networks that the account cannot read."""
         for _, owner in self.places.within(target):
@@ -274,9 +287,10 @@ def review_cloud(plan: Plan, impact: ImpactReport, inventory: Inventory) -> Clou
                   and cloud.resources[index].kind not in AUTOMATIC
                   and not cloud.ids[index].endswith("/databases/master")}
         uses = describe(cloud.used_by(target), skip | users.keys())
+        reach = describe(cloud.from_above(target), skip | users.keys())
         found[change.index] = Connections(
             _ordered([*users.values(), *others.values()]), _ordered(inside.values()),
-            _ordered(uses.values()))
+            _ordered(uses.values()), _ordered(reach.values()))
     return CloudReview(found, tuple(missing))
 
 

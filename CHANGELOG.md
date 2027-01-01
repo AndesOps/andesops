@@ -3,6 +3,8 @@
 ## Unreleased
 - Follow the dependencies that the JSON plan leaves out with `--graph`, which reads the output of
   `terraform graph`: locals, `dynamic` blocks and `replace_triggered_by`, also in new resources.
+- Say which resources could also use what the plan deletes, because their identity has a role on its
+  resource group or subscription. It is only information.
 
 ## 0.1.0a10 (alpha)
 - Show who uses, in Azure, what the plan deletes or replaces, and what is inside it, with
