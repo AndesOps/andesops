@@ -1,12 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.1.0a10 (alpha)
 - Show who uses, in Azure, what the plan deletes or replaces, and what is inside it, with
   `andesops inventory --save` and `--inventory`. It works for every type of resource. New rules
   `AO-AZURE-123` and `AO-AZURE-124`. `andesops scan` still works offline.
 - Say where each reason was seen, in the plan or in Azure, when an inventory is used.
 - Fix the Markdown review on Windows, which stopped when its output was saved in a file.
 - Read a policy that a Windows editor saved with a byte order mark.
+- Say in the help and the guide that plans of Terraform before 1.8 need `--opentofu`.
 - Test on Windows, and with Terraform 1.5 to 1.17.
 
 ## 0.1.0a9 (alpha)
