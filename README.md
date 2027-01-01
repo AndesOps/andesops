@@ -113,7 +113,8 @@ anywhere, and the same plan and policy always give the same review.
 
 ## Use it in a pipeline
 
-It is advisory by default. To stop a pipeline, choose a level, a policy or both:
+It is advisory by default. To stop a pipeline, choose a level, a policy or both. `andesops init` writes your first
+policy from three questions.
 
 ```bash
 andesops scan --plan plan.json --fail-on high
