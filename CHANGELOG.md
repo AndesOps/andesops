@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Show what uses a network in Azure and is not in the plan, with `andesops inventory` and
+  `--inventory`. AndesOps still does not connect to Azure. New rule `AO-AZURE-123`.
+- Say where each reason was seen, in the plan or in Azure, when an inventory is used.
 - Fix the Markdown review on Windows, which stopped when its output was saved in a file.
 - Read a policy that a Windows editor saved with a byte order mark.
 - Test on Windows, and with Terraform 1.5 to 1.17.

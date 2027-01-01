@@ -26,3 +26,7 @@ plan.json
 !tests/fixtures/moved.plan.json
 !tests/fixtures/terraform-modules/change.plan.json
 !tests/fixtures/azurerm/*.plan.json
+!tests/fixtures/inventory/*.plan.json
+# An inventory of Azure has the names of real resources.
+/azure*.json
+/request*.json

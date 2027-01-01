@@ -1,0 +1,83 @@
+{
+ "count": 9,
+ "data": [
+  {
+   "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/dns/providers/Microsoft.Network/privateDnsZones/privatelink.database.windows.net/virtualNetworkLinks/app",
+   "type": "microsoft.network/privatednszones/virtualnetworklinks",
+   "links": [
+    "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app"
+   ],
+   "part_of": ""
+  },
+  {
+   "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/nic-web",
+   "type": "microsoft.network/networkinterfaces",
+   "links": [
+    "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app/subnets/app"
+   ],
+   "part_of": ""
+  },
+  {
+   "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkSecurityGroups/nsg-app",
+   "type": "microsoft.network/networksecuritygroups",
+   "links": [
+    "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app/subnets/app"
+   ],
+   "part_of": ""
+  },
+  {
+   "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app",
+   "type": "microsoft.network/virtualnetworks",
+   "links": [
+    "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app/subnets/app",
+    "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app/subnets/data",
+    "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/hub/providers/Microsoft.Network/virtualNetworks/vnet-hub"
+   ],
+   "part_of": ""
+  },
+  {
+   "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/payments/providers/Microsoft.Network/networkInterfaces/nic-worker",
+   "type": "microsoft.network/networkinterfaces",
+   "links": [
+    "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app/subnets/app"
+   ],
+   "part_of": ""
+  },
+  {
+   "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/payments/providers/Microsoft.Network/networkInterfaces/pe-sql.nic",
+   "type": "microsoft.network/networkinterfaces",
+   "links": [
+    "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app/subnets/data"
+   ],
+   "part_of": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/payments/providers/Microsoft.Network/privateEndpoints/pe-sql"
+  },
+  {
+   "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/payments/providers/Microsoft.Network/privateEndpoints/pe-sql",
+   "type": "microsoft.network/privateendpoints",
+   "links": [
+    "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app/subnets/data"
+   ],
+   "part_of": ""
+  },
+  {
+   "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/payments/providers/Microsoft.Web/sites/orders",
+   "type": "microsoft.web/sites",
+   "links": [
+    "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app/subnets/app"
+   ],
+   "part_of": ""
+  },
+  {
+   "id": "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/hub/providers/Microsoft.Network/virtualNetworks/vnet-hub",
+   "type": "microsoft.network/virtualnetworks",
+   "links": [
+    "/subscriptions/00000000-0000-0000-0000-000000000002/resourceGroups/hub/providers/Microsoft.Network/virtualNetworks/vnet-hub/subnets/gateway",
+    "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/virtualNetworks/vnet-app"
+   ],
+   "part_of": ""
+  }
+ ],
+ "facets": [],
+ "resultTruncated": "false",
+ "totalRecords": 9
+}

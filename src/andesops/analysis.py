@@ -4,6 +4,7 @@ from collections import Counter
 from functools import partial
 from typing import Any
 
+from andesops.inventory.reader import Inventory
 from andesops.policy import (
     Policy,
     adjusted,
@@ -12,8 +13,9 @@ from andesops.policy import (
     unmatched_critical,
 )
 from andesops.review.impact import build_impact
-from andesops.review.risk import DESTRUCTIVE, RECOMMENDATIONS, assess
-from andesops.terraform.plan import Plan
+from andesops.review.outside import find_outside
+from andesops.review.risk import RECOMMENDATIONS, assess
+from andesops.terraform.plan import DESTRUCTIVE, Plan
 
 MANAGEMENT = frozenset({"forget", "create-then-forget", "forget-then-create"})
 
@@ -21,6 +23,7 @@ MANAGEMENT = frozenset({"forget", "create-then-forget", "forget-then-create"})
 def analyze(
     plan: Plan, *, include_addresses: bool = False, include_impact: bool = False,
     include_risk: bool = False, policy: Policy | None = None,
+    inventory: Inventory | None = None,
 ) -> dict[str, Any]:
     counts = Counter(change.operation for change in plan.changes)
     findings: list[dict[str, Any]] = []
@@ -42,7 +45,8 @@ def analyze(
             finding["address"] = change.address
         findings.append(finding)
     limitations = [
-        ("No dependency or live infrastructure analysis."
+        ("Azure is compared only for the networks that the plan deletes or replaces."
+         if inventory is not None else "No dependency or live infrastructure analysis."
          if plan.dependency_graph is None else "No live infrastructure analysis."),
         "No outage prediction or infrastructure safety certification.",
         ("Only a documented list of Azure settings is evaluated, never reporting their values."
@@ -120,12 +124,13 @@ def analyze(
                 "Graph findings are advisory and do not affect the destructive-change gate.",
             ],
         }
-    include_risk = include_risk or policy is not None
+    include_risk = include_risk or policy is not None or inventory is not None
     impact = build_impact(plan) if include_impact or include_risk else None
     if include_risk and impact is not None:
         critical = critical_resources(policy, plan) if policy is not None else {}
-        risk = (assess(plan, impact, critical.keys(), partial(adjusted, policy))
-                if policy is not None else assess(plan, impact))
+        outside = find_outside(plan, inventory) if inventory is not None else None
+        risk = (assess(plan, impact, critical.keys(), partial(adjusted, policy), outside=outside)
+                if policy is not None else assess(plan, impact, outside=outside))
         by_index = {change.index: change for change in plan.changes}
         items: list[dict[str, Any]] = []
         for assessment in risk.assessments:
@@ -144,6 +149,7 @@ def analyze(
                         "recommendation": RECOMMENDATIONS.get(signal.rule_id),
                         "adjusted_from": signal.adjusted_from or None,
                         "adjusted_by": signal.adjusted_by or None,
+                        "source": signal.source,
                     }
                     for signal in assessment.signals
                 ],
@@ -156,6 +162,9 @@ def analyze(
             }
             if include_addresses:
                 item_entry["address"] = by_index[assessment.resource_index].address
+                if outside is not None and (users := outside.users.get(assessment.resource_index)):
+                    item_entry["used_in_azure_by"] = [
+                        {"kind": user.label, "name": user.name} for user in users]
             items.append(item_entry)
         report["risk_assessment"] = {
             "schema_version": "0.2",
@@ -171,6 +180,18 @@ def analyze(
                 "Low attention does not mean that a change is safe.",
             ],
         }
+        if outside is not None and inventory is not None:
+            report["azure_inventory"] = {
+                "schema_version": "0.1",
+                "resource_count": len(inventory.resources),
+                "compared_networks": len(outside.users),
+                "missing_networks": list(outside.missing),
+                "limitations": [
+                    "It has only what the account that saved it can read, at that moment.",
+                    "It shows what is connected to a network, not which applications use it.",
+                    "An address written in the settings of an application is not a connection.",
+                ],
+            }
         if policy is not None:
             result = evaluate(policy, plan, risk)
 

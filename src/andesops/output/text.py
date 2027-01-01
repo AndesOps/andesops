@@ -1,6 +1,7 @@
 """Human-readable summary of an existing report; adds no analysis of its own."""
 
 from collections import Counter
+from collections.abc import Callable
 from typing import Any
 
 from andesops.review.risk import LEVELS
@@ -33,6 +34,8 @@ CAUSES = {
 MAX_ITEMS = 50
 # A summary helps when there is more to read than what fits on a screen.
 SUMMARY_FROM, SUMMARY_SIZE = 6, 3
+MAX_NAMES = 5
+SOURCES = {"plan": "Seen in the plan", "azure": "Seen in Azure"}
 
 
 def count_of(number: int, noun: str) -> str:
@@ -43,9 +46,16 @@ def name_of(item: dict[str, Any]) -> str:
     return str(item.get("address", f"resource #{item['resource_index']}"))
 
 
-def details(item: dict[str, Any]) -> list[tuple[str, str, str]]:
+def details(
+    item: dict[str, Any], *, sources: bool = False, quote: Callable[[str], str] = str,
+) -> list[tuple[str, str, str]]:
     """Explain one change as (label, text, rule); label and rule can be empty."""
-    lines = [("", signal["reason"], signal["rule_id"]) for signal in item["signals"]]
+    lines = [(SOURCES[signal["source"]] if sources else "", signal["reason"], signal["rule_id"])
+             for signal in item["signals"]]
+    if users := item.get("used_in_azure_by"):
+        names = ", ".join(f"{user['kind']} {quote(user['name'])}" for user in users[:MAX_NAMES])
+        hidden = len(users) - MAX_NAMES
+        lines.append(("Used by", names + (f" and {hidden} more" if hidden > 0 else ""), ""))
     reason = item["action_reason"]
     if reason == "replace_because_cannot_update" and item["replacement_attributes"]:
         attributes = ", ".join(item["replacement_attributes"])
@@ -98,6 +108,14 @@ def notes(report: dict[str, Any]) -> list[str]:
         result.append(
             f"Note: {count_of(unresolved, 'new resource')} may have dependencies that could not be "
             "followed, because they go through locals.")
+    if inventory := report.get("azure_inventory"):
+        if missing := len(inventory["missing_networks"]):
+            what = ("1 network or subnet that changes is" if missing == 1
+                    else f"{missing} networks or subnets that change are")
+            result.append(f"Note: {what} not in the Azure inventory, so what uses "
+                          f"{'it' if missing == 1 else 'them'} there is unknown.")
+        result.append("Note: the Azure inventory has only what the account that saved it can "
+                      "read.")
     changes = report["risk_assessment"]["changes"]
     if changes and "address" not in changes[0]:
         result.append("Resource names are hidden; include addresses to show them.")
@@ -149,7 +167,7 @@ def render(report: dict[str, Any]) -> str:
             if level != "low":
                 lines += [
                     f"    {f'{label}: ' if label else ''}{text}{f' [{rule}]' if rule else ''}"
-                    for label, text, rule in details(item)]
+                    for label, text, rule in details(item, sources="azure_inventory" in report)]
     if hidden := len(risk["changes"]) - len(shown):
         lines += ["", f"{count_of(hidden, 'more change')} not shown; use --format json to see all."]
     lines += _policy(report["policy"]) if "policy" in report else []

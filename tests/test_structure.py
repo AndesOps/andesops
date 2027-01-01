@@ -8,8 +8,9 @@ PACKAGE = Path(__file__).parents[1] / "src" / "andesops"
 # What each folder may import, besides itself. Modules outside the folders may import them all.
 ALLOWED = {
     "rules": set(),
+    "inventory": set(),
     "terraform": {"rules"},
-    "review": {"rules", "terraform"},
+    "review": {"rules", "terraform", "inventory"},
     "output": {"rules", "review"},
 }
 

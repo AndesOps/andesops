@@ -43,6 +43,7 @@ addresses.
 | `AO-AZURE-004` | medium | An access grant or a managed identity is deleted or replaced |
 | `AO-AZURE-005` | medium | Access is updated, or granted on something that may be in use |
 | `AO-AZURE-006` | high | A management lock is deleted or replaced |
+| `AO-AZURE-123` | high | A virtual network or subnet is deleted or replaced, and the [Azure inventory](azure-inventory.md) shows resources outside the plan that use it |
 | `AO-AZURE-118` | high | A backup, replica or protection of another resource is deleted; medium for alerts, audits and policy assignments |
 
 Every type of azurerm 5.16.0 was reviewed, and only those with a clear role are listed. See

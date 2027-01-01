@@ -36,6 +36,7 @@ ACTIONS = {
 }
 
 
+DESTRUCTIVE = frozenset({"delete", "replace-delete-first", "replace-create-first"})
 # The resource exists afterwards, so its new settings matter.
 KEPT = frozenset({"create", "update", "replace-delete-first", "replace-create-first",
                   "create-then-forget", "forget-then-create"})
@@ -63,6 +64,8 @@ class Change:
     previous_address: str | None = None
     # Its type, or the azurerm equivalent of a resource of azapi.
     kind: str = ""
+    # Its identifier in Azure, in lower case. Kept only to compare it with an inventory.
+    cloud_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,6 +128,16 @@ def _tags_only(change: dict[str, object], kind: str) -> bool:
         else TAG_ATTRIBUTES)
 
 
+def kind_of(change: Change) -> str:
+    return change.kind or resource_type(change.address)
+
+
+def _cloud_id(change: dict[str, object]) -> str | None:
+    before = change.get("before")
+    value = before.get("id") if isinstance(before, dict) else None
+    return value.lower() if isinstance(value, str) and value.startswith("/") else None
+
+
 def _valid_address(value: object) -> bool:
     return (
         isinstance(value, str)
@@ -136,6 +149,7 @@ def _valid_address(value: object) -> bool:
 
 def parse_plan(
     raw: object, *, include_dependencies: bool = False, opentofu: bool = False,
+    include_cloud_ids: bool = False,
 ) -> Plan:
     if not isinstance(raw, dict):
         raise PlanError("Expected a JSON plan object.")
@@ -200,6 +214,7 @@ def parse_plan(
                 signals,
                 entry.get("previous_address"),
                 reading.kind,
+                _cloud_id(change) if include_cloud_ids else None,
             )
         )
     # Deferred work may not appear in the planned changes. Never pass a strict gate.
@@ -215,6 +230,7 @@ def parse_plan(
 
 def load_plan(
     path: Path, *, include_dependencies: bool = False, opentofu: bool = False,
+    include_cloud_ids: bool = False,
 ) -> Plan:
     try:
         with path.open("rb") as source:
@@ -226,7 +242,8 @@ def load_plan(
             object_pairs_hook=_unique_object,
             parse_constant=_reject_constant,
         )
-        return parse_plan(data, include_dependencies=include_dependencies, opentofu=opentofu)
+        return parse_plan(data, include_dependencies=include_dependencies, opentofu=opentofu,
+                          include_cloud_ids=include_cloud_ids)
     except (OSError, UnicodeError, ValueError, RecursionError):
         # Never print original exceptions: they can expose paths or plan content.
         raise PlanError("Unable to read or parse the plan.") from None

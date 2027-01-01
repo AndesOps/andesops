@@ -27,17 +27,18 @@ The code is in `src/andesops`, and each folder has one job:
 | `terraform/` | Reads the plan and builds the dependency graph. It keeps only what the rules need, never attribute values. |
 | `rules/` | Decides what deserves attention in one resource. `checks.py` picks the rules of its provider. |
 | `rules/azure/` | Rules of azurerm. `azapi.py` gives the resources of azapi their azurerm names. |
+| `inventory/` | Writes the request for Azure and reads the saved answer. It never connects to Azure. |
 | `review/` | Follows the graph to what a change reaches, and assigns the attention. |
 | `output/` | Writes the review as text or Markdown, without any analysis. |
 
 Outside the folders, `cli.py` has the commands, `analysis.py` builds the report, `policy.py` applies
 the decisions of the team, and `init.py` writes the first policy.
 
-Imports go in one direction: `rules` uses no other folder, `terraform` uses `rules`, `review` uses
-both, and `output` comes last. A test checks it. The rules of a new provider go in `rules/`, in a
-folder of their own when they need several files.
+Imports go in one direction: `rules` and `inventory` use no other folder, `terraform` uses `rules`,
+`review` uses the three, and `output` comes last. A test checks it. The rules of a new provider go
+in `rules/`, in a folder of their own when they need several files.
 
-The same plan and policy always give the same review. Missing evidence raises attention.
+The same plan, policy and inventory always give the same review. Missing evidence raises attention.
 
 ## Add or change a rule
 
