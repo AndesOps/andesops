@@ -9,7 +9,7 @@ from andesops.rules import entra
 from andesops.rules.checks import weakened
 from andesops.terraform.plan import parse_plan
 
-TYPES = set((Path(__file__).parent / "fixtures" / "azuread-types.txt").read_text().split())
+TYPES = set((Path(__file__).parent / "fixtures" / "azuread-types.txt").read_text(encoding="utf-8").split())
 GLOBAL = "62e90394-69f5-4237-9190-012177145e10"
 SECURITY = "194ae4cb-b126-40b2-bd5b-6091b380977d"
 POLICY = "conditional_access_policy"

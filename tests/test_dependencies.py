@@ -14,7 +14,7 @@ FIXTURE = Path(__file__).parent / "fixtures" / "dependencies.plan.json"
 
 
 def fixture():
-    return json.loads(FIXTURE.read_text())
+    return json.loads(FIXTURE.read_text(encoding="utf-8"))
 
 
 def resources(data):

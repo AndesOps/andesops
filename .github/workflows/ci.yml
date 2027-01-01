@@ -41,7 +41,63 @@ jobs:
           tofu_version: ${{ matrix.version }}
           tofu_wrapper: false
       - run: python -m pip install --no-deps -e .
-      - run: python scripts/check_opentofu.py
+      - run: python scripts/check_versions.py tofu
+
+  terraform:
+    name: Terraform ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["1.5.7", "1.8.5", "1.14.9", "1.17.3"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ matrix.version }}
+          terraform_wrapper: false
+      - run: python -m pip install --no-deps -e .
+      - run: python scripts/check_versions.py terraform
+
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.10.5'
+          terraform_wrapper: false
+      - run: python -m pip install --no-deps -e .
+      - run: python -m unittest discover -s tests
+      - run: python scripts/check_versions.py terraform
+      # The PowerShell of Windows saves the plan in another encoding, unlike the newer one.
+      - name: Follow the guide in Windows PowerShell
+        shell: powershell
+        run: |
+          Set-Location (New-Item -ItemType Directory "$env:RUNNER_TEMP\guide")
+          'resource "terraform_data" "example" {}' | Set-Content main.tf
+          terraform init -input=false
+          terraform plan -input=false -out=tfplan
+          terraform show -json tfplan > plan.json
+          foreach ($format in "text", "markdown", "json") {
+            andesops scan --plan plan.json --format $format --include-addresses > "review.$format"
+            if ($LASTEXITCODE) { exit 1 }
+          }
+          Get-Content review.text
+          if (-not (Select-String -Quiet "terraform_data.example" review.text)) { exit 1 }
 
   schema:
     name: Provider attributes

@@ -104,7 +104,7 @@ class RiskTests(unittest.TestCase):
                     self.assertEqual({level for level, _ in rules(data).values()}, {"high"})
 
     def test_real_plan_orders_the_base_resource_first(self):
-        result = risk(json.loads(REAL.read_text()))
+        result = risk(json.loads(REAL.read_text(encoding="utf-8")))
         self.assertEqual(result["changes"][0]["address"], "terraform_data.base")
         self.assertEqual(result["changes"][0]["total_dependents"], 15)
         self.assertEqual(result["overall_attention"], "medium")
@@ -128,7 +128,7 @@ class RiskCliTests(unittest.TestCase):
         data["complete"] = False
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "plan.json"
-            path.write_text(json.dumps(data))
+            path.write_text(json.dumps(data), encoding="utf-8")
             code, out = run("--plan", str(path), "--fail-on", "high", "--format", "text")
         self.assertEqual(code, 3)
         self.assertIn("INDETERMINATE", out)

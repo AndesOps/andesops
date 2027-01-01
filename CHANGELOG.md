@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- Fix the Markdown review on Windows, which stopped when its output was saved in a file.
+- Read a policy that a Windows editor saved with a byte order mark.
+- Test on Windows, and with Terraform 1.5 to 1.17.
+
 ## 0.1.0a9 (alpha)
 - Publish to PyPI, so that `pip install andesops` works. Each version needs a manual approval, and
   no password is stored.

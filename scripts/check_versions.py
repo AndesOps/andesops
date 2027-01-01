@@ -1,7 +1,7 @@
-"""Require the same review for a plan made by OpenTofu as for the one made by Terraform.
+"""Require the same review for the plans of other versions of Terraform and OpenTofu.
 
-Usage: check_opentofu.py [command], where the command is `tofu` by default. It uses only
-resources that live in the state file, in a temporary directory.
+Usage: check_versions.py terraform|tofu. It uses only resources that live in the state file, in
+a temporary directory, and compares them with a plan made by Terraform 1.10.5.
 """
 
 import json
@@ -65,29 +65,33 @@ def comparable(report: dict) -> object:
 
 
 def main() -> None:
-    tool = sys.argv[1] if len(sys.argv) > 1 else "tofu"
+    tool = sys.argv[1]
     with tempfile.TemporaryDirectory() as temporary:
         modules = Path(temporary) / "modules"
         shutil.copytree(FIXTURE, modules)
         (modules / "change.plan.json").unlink()
         path = plan(tool, modules)
-        if "complete" in json.loads(path.read_text(encoding="utf-8")):
-            raise SystemExit("This tool states whether the plan is complete; review --opentofu.")
+        stated = "complete" in json.loads(path.read_text(encoding="utf-8"))
+        if stated and tool == "tofu":
+            raise SystemExit("OpenTofu states whether the plan is complete; review --opentofu.")
+        # Without that evidence, the review must not pass as complete.
         code, _ = scan(path)
-        if code != 3:
-            raise SystemExit(f"Without --opentofu the exit code is {code}, not 3.")
-        code, found = scan(path, "--opentofu")
+        if code != (0 if stated else 3):
+            raise SystemExit(f"Without options the exit code is {code}.")
+        options = () if stated else ("--opentofu",)
+        code, found = scan(path, *options)
         _, expected = scan(FIXTURE / "change.plan.json")
         if code or comparable(found) != comparable(expected):
-            (ROOT / "opentofu-review.json").write_text(json.dumps(found, indent=2))
-            raise SystemExit(f"The review differs from the one of Terraform (exit code {code}).")
+            print(json.dumps(found, indent=2))
+            raise SystemExit(f"The review differs from the one of Terraform 1.10.5 (exit code {code}).")
 
-        kept = Path(temporary) / "kept"
-        kept.mkdir()
-        (kept / "main.tf").write_text(KEPT_OBJECT, encoding="utf-8")
-        code, found = scan(plan(tool, kept), "--opentofu")
-        if code or found["operation_counts"] != {"forget-then-create": 1}:
-            raise SystemExit(f"Unexpected operations: {found['operation_counts']}")
+        if tool == "tofu":
+            kept = Path(temporary) / "kept"
+            kept.mkdir()
+            (kept / "main.tf").write_text(KEPT_OBJECT, encoding="utf-8")
+            code, found = scan(plan(tool, kept), "--opentofu")
+            if code or found["operation_counts"] != {"forget-then-create": 1}:
+                raise SystemExit(f"Unexpected operations: {found['operation_counts']}")
     print(f"PASS: same review for {len(expected['dependency_graph']['nodes'])} resources and "
           f"{len(expected['dependency_graph']['edges'])} dependencies.")
 

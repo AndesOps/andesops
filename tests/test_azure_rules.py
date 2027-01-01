@@ -45,7 +45,7 @@ class AzureRuleTests(unittest.TestCase):
 
     def test_every_listed_type_exists_in_the_provider(self):
         # The names of all the types in the schema of azurerm 5.16.0.
-        known = set((FIXTURES / "types.txt").read_text().split())
+        known = set((FIXTURES / "types.txt").read_text(encoding="utf-8").split())
         self.assertEqual(len(known), 1115)
         listed = set().union(*(value for name, value in vars(azure).items()
                                if name.isupper() and isinstance(value, frozenset)))
@@ -62,7 +62,7 @@ class AzureRuleTests(unittest.TestCase):
         self.assertEqual(sum(map(len, roles)), len(set().union(*roles)))
 
     def test_documented_coverage_matches_the_lists(self):
-        text = (Path(__file__).parents[1] / "docs" / "azure-coverage.md").read_text()
+        text = (Path(__file__).parents[1] / "docs" / "azure-coverage.md").read_text(encoding="utf-8")
         for label, role in (
             ("Data", azure.PERSISTENT_DATA), ("Network rules", azure.TRAFFIC_CONTROL),
             ("Network services", azure.TRAFFIC_SERVICES), ("Access", azure.ACCESS),

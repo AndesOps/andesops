@@ -143,10 +143,10 @@ evidence is missing, attention goes up instead of down.
 Attribute values never appear in a report. Resource names appear only with
 `--include-addresses`.
 
-## OpenTofu
+## OpenTofu and Terraform before 1.8
 
-OpenTofu does not record whether a plan is complete, so AndesOps asks you to say that it made it.
-Do not use this option with a plan limited by `-target` or `-exclude`:
+These versions do not record whether a plan is complete, so AndesOps asks you to confirm it with
+`--opentofu`. Do not use this option with a plan limited by `-target` or `-exclude`:
 
 ```bash
 tofu plan -out=tfplan
@@ -155,7 +155,7 @@ andesops scan --plan plan.json --opentofu --format text --include-addresses
 ```
 
 Without the option, the review ends with code 3. Every change of AndesOps is tested with
-OpenTofu 1.12 and 1.13, without a cloud provider.
+OpenTofu 1.12 and 1.13, and with Terraform from 1.5 to 1.17, without a cloud provider.
 
 ## Documentation
 
