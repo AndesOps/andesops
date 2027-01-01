@@ -64,14 +64,12 @@
    "provider_name": "registry.terraform.io/hashicorp/azurerm",
    "change": {
     "actions": [
-     "no-op"
+     "delete"
     ],
     "before": {
      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/nic-web"
     },
-    "after": {
-     "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/network/providers/Microsoft.Network/networkInterfaces/nic-web"
-    },
+    "after": null,
     "after_unknown": {}
    }
   }

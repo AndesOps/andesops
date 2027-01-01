@@ -1,76 +1,102 @@
 # What Azure knows and the plan does not
 
-A Terraform plan shows only what its own project manages. If another team connected a private
-endpoint to your network, the plan says nothing about it. With an inventory of Azure, the review
-does:
+A Terraform plan shows only what its own project manages. If a virtual machine of another team
+keeps its diagnostics in your storage account, the plan says nothing about it. With an inventory of
+Azure, the review does:
 
 ```text
-  - azurerm_subnet.data: delete
-    Seen in Azure: Will be deleted, and 1 resource outside this plan uses it: 1 private endpoint. [AO-AZURE-123]
+  - azurerm_mssql_server.main: delete
+    Seen in Azure: Will be deleted, and the plan does not show that 2 resources use it: 1 private endpoint and 1 virtual machine. [AO-AZURE-123]
+    Seen in Azure: Will be deleted with 1 resource inside it that the plan does not show: 1 SQL database. [AO-AZURE-124]
+    Used by: private endpoint shop/pe-sql, virtual machine shop/vm-shop (by a role)
+    Contains: SQL database data/sql-shop/orders-db
 ```
 
-It is optional. Without it, the review is the same as before.
+It is optional, and it works for every type of Azure resource that the plan deletes or replaces, from
+`azurerm` or `azapi`.
 
 ## Save the inventory
 
-AndesOps does not connect to Azure and never asks for credentials. It writes a request, and you
-send it with the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli), after
-`az login`. The commands are the same in Linux, macOS and Windows PowerShell:
+You need the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli), signed in with
+`az login`. The commands are the same in Linux, macOS and Windows:
 
 ```bash
-andesops inventory > request.json
-az rest --method post --url "https://management.azure.com/providers/Microsoft.ResourceGraph/resources?api-version=2022-10-01" --body "@request.json" --output json > azure.json
+andesops inventory --save azure.json
 andesops scan --plan plan.json --inventory azure.json --format text --include-addresses
 ```
 
-The request only reads. An account with the role **Reader** is enough, and it sees only the
-subscriptions that it can read. Use one that can read every subscription connected to your network.
+The first command starts your Azure CLI, which only reads and saves every page of the answer.
+AndesOps never sees your password or your token. The second one works offline, as always, and you can
+use the same inventory with several plans.
 
-### More than 1000 resources
+### Permissions
 
-Azure answers up to 1000 resources at a time. If there are more, AndesOps says how many are
-missing and ends with code 3, because a partial answer could hide who uses a network. Save the
-other pages and use all of them:
+The role **Reader** is enough. The inventory has only the subscriptions that the account can read, so
+use one that can read everything connected to what you change.
+
+### Without starting the Azure CLI
+
+To send the request yourself, or to read it first:
 
 ```bash
-andesops inventory --skip 1000 > request-2.json
-az rest --method post --url "https://management.azure.com/providers/Microsoft.ResourceGraph/resources?api-version=2022-10-01" --body "@request-2.json" --output json > azure-2.json
-andesops scan --plan plan.json --inventory azure.json --inventory azure-2.json --format text
+andesops inventory > request.json
+az rest --method post --url "https://management.azure.com/providers/Microsoft.ResourceGraph/resources?api-version=2022-10-01" --body "@request.json" --output-file azure.json
 ```
 
-## What is compared
+Azure answers up to 1000 resources at a time. Ask for the next ones with
+`andesops inventory --skip 1000`, and use `--inventory` once for each file. If some are missing,
+AndesOps ends with code 3, because a partial answer could hide who uses a resource.
 
-Only the virtual networks and subnets that the plan deletes or replaces, from `azurerm` or `azapi`.
-For each one, the rule [`AO-AZURE-123`](rules.md#ao-azure-123) lists what is connected to it and
-this plan does not manage:
+## How a connection is known
 
-| In the review | What it is |
-| --- | --- |
-| private endpoint | A private connection to a service, such as a database |
-| network interface | Usually a virtual machine |
-| peered network | A virtual network connected by a peering, in any subscription |
-| private DNS link | The network resolves the names of a private DNS zone |
-| other resource | Anything else that mentions the network, such as a web app, a cluster, a gateway or a firewall rule of a storage account |
+| In the review | Evidence | Example |
+| --- | --- | --- |
+| Nothing else | One mentions the identifier of the other | A web app and its App Service plan, a machine and its disk |
+| `(by its address)` | One has the address of the other in its settings of Azure | The diagnostics of a machine in `account.blob.core.windows.net` |
+| `(by a role)` | The identity of one has a role on the other | A machine that reads a database with its managed identity |
 
-Security groups, route tables, NAT gateways and flow logs are left out: they configure or watch the
-network, and lose nothing without it.
+The review separates three things:
 
-When an inventory is used, each reason says if it was **seen in the plan** or **seen in Azure**.
+| Line | Meaning | Attention |
+| --- | --- | --- |
+| **Used by** | They need what disappears | [`AO-AZURE-123`](rules.md#ao-azure-123), high |
+| **Contains** | They disappear with it | [`AO-AZURE-124`](rules.md#ao-azure-124), high |
+| **Also connected to** | What it used stays without it, such as the disk of a deleted machine | Only information |
 
-## Limits
+What the plan already connects, or deletes too, is not repeated. When an inventory is used, each reason
+says if it was **seen in the plan** or **seen in Azure**.
 
-- It is a picture of one moment. Save it again before each review, with the plan.
-- It has only what the account can read. A resource in a subscription without access is not there.
-- If a network is not in the inventory, the review says that its use there is unknown.
-- It shows connections, not applications. Azure does not know that an application has an address
-  of the network written in its settings.
-- A resource created by another one can appear as outside the plan, such as the machines that a
-  Kubernetes cluster of this same plan creates.
+Azure writes some relations in both directions. AndesOps has a table to know who needs whom: a
+machine needs its network interface, not the other way around. Alerts that only watch a resource do not
+count, and a type without an entry in the table counts as a user, so that it is not hidden.
+
+## What Azure does not know
+
+**Without one of those three connections, AndesOps cannot see it.** For example:
+
+- A connection string, a password or an address kept inside a machine, a file or the settings of an
+  application. A machine that signs in to a database with a user and password looks unrelated.
+- Two resources that only share a network.
+- Applications outside Azure, and people with access.
+
+Use managed identities and private endpoints: they are safer, and they also make the connection
+visible.
+
+Other limits:
+
+- It is a picture of one moment. Save it again before an important review.
+- A resource that the account cannot read is not there. If what you delete is not in the inventory,
+  the review says that its use is unknown.
+- A role on a whole resource group or subscription does not count as a use of each resource inside.
+- Backups, and parts that are not separate resources, such as a secret or a blob container, are not
+  listed.
+- A new resource can take some minutes to appear.
 
 ## Privacy
 
-The request asks for the identifier and type of each resource, and for the networks that it mentions. It does
-not ask for any other setting. Identifiers contain the names of your resources and the numbers of
-your subscriptions, so treat `azure.json` like `plan.json`: do not commit or publish it.
+The request asks for identifiers, types, addresses of Azure services and the identities and roles that
+connect them. It does not ask for any other setting. The file contains names of your infrastructure, so
+treat it like `plan.json`: do not commit or publish it.
 
-The review hides the names unless you use `--include-addresses`, and never shows a subscription.
+The review hides the names unless you use `--include-addresses`, and never shows a subscription,
+an identity or an address.

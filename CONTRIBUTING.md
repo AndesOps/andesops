@@ -27,7 +27,7 @@ The code is in `src/andesops`, and each folder has one job:
 | `terraform/` | Reads the plan and builds the dependency graph. It keeps only what the rules need, never attribute values. |
 | `rules/` | Decides what deserves attention in one resource. `checks.py` picks the rules of its provider. |
 | `rules/azure/` | Rules of azurerm. `azapi.py` gives the resources of azapi their azurerm names. |
-| `inventory/` | Writes the request for Azure and reads the saved answer. It never connects to Azure. |
+| `inventory/` | Saves and reads what exists in Azure. Only `azure_cli.py` starts another program, and `relations.py` says which type needs which. |
 | `review/` | Follows the graph to what a change reaches, and assigns the attention. |
 | `output/` | Writes the review as text or Markdown, without any analysis. |
 

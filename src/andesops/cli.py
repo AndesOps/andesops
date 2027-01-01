@@ -9,6 +9,7 @@ from pathlib import Path
 
 from andesops.analysis import analyze
 from andesops.init import init
+from andesops.inventory.azure_cli import save
 from andesops.inventory.query import request
 from andesops.inventory.reader import InventoryError, load_inventory
 from andesops.output import markdown, text
@@ -42,10 +43,13 @@ def main(argv: list[str] | None = None) -> int:
                       help="The plan was made by OpenTofu, or by Terraform before 1.8, without "
                            "-target or -exclude; they do not record whether a plan is complete.")
     scan.add_argument("--inventory", type=Path, action="append", metavar="FILE",
-                      help="What exists in Azure, saved with the request of andesops inventory; "
+                      help="What exists in Azure, saved with andesops inventory; "
                            "repeat it for each page. Implies --risk.")
     saved = subcommands.add_parser(
-        "inventory", help="Write the request that asks Azure what uses your networks.")
+        "inventory", help="Save what exists in Azure, or write the request that asks for it.")
+    saved.add_argument("--save", type=Path, metavar="FILE",
+                       help="Ask with your Azure CLI session, which only reads, and save the "
+                            "answer. Without it, the request is written and nothing is sent.")
     saved.add_argument("--skip", type=int, default=0, metavar="N",
                        help="Skip the first N resources, to ask for the next page.")
     about = subcommands.add_parser("explain", help="Say why a rule matters and what to check.")
@@ -59,7 +63,18 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "inventory":
         if args.skip < 0:
             parser.error("--skip cannot be negative")
-        print(request(args.skip))
+        if args.save is None:
+            print(request(args.skip))
+            return 0
+        if args.skip:
+            parser.error("--save asks for every page; do not use --skip")
+        try:
+            count = save(args.save)
+        except InventoryError as error:
+            print(f"AndesOps: {error}", file=sys.stderr)
+            return 3
+        print(f"The inventory has {count} resources and roles. It "
+              "contains names of your infrastructure: do not publish it.")
         return 0
     if args.command == "explain":
         answer = listing() if args.rule is None else explain(args.rule)
