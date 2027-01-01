@@ -38,7 +38,8 @@ HIGH
 Opening SSH to the internet is even easier to miss: Terraform only says `1 to change`.
 
 > [!NOTE]
-> **Alpha.** It was tested with Terraform 1.10.5, azurerm 5.16.0 and a small Azure network.
+> **Alpha.** It is tested on Linux and Windows with Terraform 1.5 to 1.17, without a cloud
+> provider. With Azure, it was tested with Terraform 1.10.5, azurerm 5.16.0 and small networks.
 > Options and reports can change between versions.
 
 ## Try it
@@ -49,7 +50,7 @@ or a cloud account.
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install andesops
-curl -fsSLo plan.json https://raw.githubusercontent.com/AndesOps/andesops/v0.1.0-alpha.9/tests/fixtures/azurerm/rename.plan.json
+curl -fsSLo plan.json https://raw.githubusercontent.com/AndesOps/andesops/v0.1.0-alpha.10/tests/fixtures/azurerm/rename.plan.json
 andesops scan --plan plan.json --format text --include-addresses
 ```
 
@@ -145,7 +146,8 @@ andesops scan --plan plan.json --policy andesops.toml
 - **GitHub Actions:** [`andesops-action`](https://github.com/AndesOps/andesops-action) writes
   the review as a comment in the pull request.
 - **Azure Pipelines:** [`andesops-azure-devops`](https://github.com/AndesOps/andesops-azure-devops)
-  does the same in Azure Repos. It was not tested in a real organization yet.
+  does the same in Azure Repos. Its comment was not tested in a real organization yet; the
+  command, installed with `pip`, was.
 - **Example:** [`andesops-labs`](https://github.com/AndesOps/andesops-labs/tree/main/azure)
   plans, reviews and applies a real Azure network with manual approval.
 
